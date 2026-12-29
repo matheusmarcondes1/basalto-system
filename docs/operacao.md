@@ -57,14 +57,16 @@ O caminho sem certificado funciona desde já: preparar, aprovar, emitir no porta
 
 Para o envio direto:
 
-1. Converter o certificado A1 (`.pfx`) em dois textos, num computador de confiança. O comando pede a senha do certificado.
+Só entra um certificado: o e-CNPJ A1 da Vitalis, que emite pelas duas marcas. Instale no projeto Supabase próprio do Panorama. Num projeto dividido com outros sistemas, as funções deles leem os mesmos segredos.
+
+1. Converter o certificado (`.pfx` ou `.p12`) em dois textos, num computador de confiança. O comando pede a senha do certificado. No Mac, se ele reclamar de `-legacy`, tire essa palavra.
 
 ```bash
-openssl pkcs12 -legacy -in empresa.pfx -clcerts -nokeys | openssl x509 -out cert.pem
-openssl pkcs12 -legacy -in empresa.pfx -nocerts -nodes | openssl pkcs8 -topk8 -nocrypt -out chave.pem
+openssl pkcs12 -legacy -in vitalis.pfx -clcerts -nokeys | openssl x509 -out cert.pem
+openssl pkcs12 -legacy -in vitalis.pfx -nocerts -nodes | openssl pkcs8 -topk8 -nocrypt -out chave.pem
 ```
 
-2. No Supabase, em **Edge Functions › Secrets**, criar `NFSE_CERT_VITALIS` e `NFSE_CHAVE_VITALIS` (ou `_BASALTO`) com o conteúdo dos arquivos. Depois, apagar os dois arquivos.
+2. No Supabase, em **Edge Functions › Secrets**, criar `NFSE_CERT_VITALIS` com o texto de `cert.pem` e `NFSE_CHAVE_VITALIS` com o de `chave.pem`, inteiros, com as linhas `BEGIN` e `END`. Depois, apagar os dois arquivos: `chave.pem` fica sem senha. Em **Dados fiscais**, "Certificado instalado" passa a mostrar a validade.
 3. Em Dados fiscais, ligar o envio direto em **Teste**. O teste vai à produção restrita e não gera nota.
 4. Com o teste aceito, trocar para **Produção**.
 
