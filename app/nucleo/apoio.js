@@ -87,6 +87,8 @@ const btIc = (icone, rotulo, faz, x) => `<button type="button" class="n-bic"${at
 const lk = (texto, href, classe = 'ghost', icone) => `<a class="btn ${classe}" href="${esc(href)}">${icone ? ic(icone) : ''}${esc(texto)}</a>`;
 /* um item de lista que se clica sem mudar de endereço */
 const itemFaz = (faz, x, o) => UI.item({ ...o, onclick:'§' }).replace(/ onclick="§"/, attrFaz(faz, x));
+/* a tabela da biblioteca, com o valor da coluna saindo da própria chave quando não se diz outro */
+const tabela = o => { const v = c => ({ ...c, valor:c.valor || (l => l[c.chave]) }); return UI.tabela({ ...o, colunas:o.colunas.map(v), filtros:(o.filtros || []).map(v), csv:o.csv ? o.csv + '.csv' : undefined }); };
 /* recorte: escolha entre poucas vistas da mesma lista */
 const recorte = (l, atual, faz, rotulo) => `<div class="n-recorte" role="group" aria-label="${esc(rotulo || 'Mostrar')}">${l.map(([v, t]) => `<button type="button" aria-pressed="${v === atual}"${attrFaz(faz, v)}>${esc(t)}</button>`).join('')}</div>`;
 /* seções de uma tela, com endereço */

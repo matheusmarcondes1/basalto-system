@@ -1,6 +1,7 @@
-/* o tema escolhido vale antes de a página pintar, sem piscar */
+/* a marca e o tema valem antes de a página pintar, sem piscar */
 (function () {
-  var t = 'claro', x; try { t = localStorage.getItem('nd.tema') || t; x = localStorage.getItem('nd.texto'); } catch (e) { /* sem armazenamento: vale o padrão */ }
-  if (t === 'sistema') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro';
-  document.documentElement.dataset.tema = t; if (x) document.documentElement.dataset.texto = x;
+  var r = document.documentElement, m = (location.hash.match(/^#\/(vitalis|basalto)/) || [])[1], t;
+  try { m = m || localStorage.getItem('bs.ambiente'); if (m !== 'vitalis') m = 'basalto'; t = localStorage.getItem('bs.tema.' + m); } catch (e) { m = m || 'basalto'; }
+  t = t || (m === 'vitalis' ? 'claro' : 'escuro'); r.dataset.marca = m; r.dataset.temaFixo = t;
+  r.dataset.tema = t === 'sistema' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro') : t;
 })();

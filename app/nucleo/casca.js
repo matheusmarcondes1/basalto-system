@@ -24,24 +24,10 @@ const MENU = {
 /* rota → arquivo da tela. "propostas" mora com o comercial. */
 const MODULOS = { '':'inicio', caixa:'caixa', trabalhos:'parceiros', atividades:'atividades', agenda:'agenda', comercial:'comercial', propostas:'propostas', clientes:'clientes', mensagens:'mensagens', projetos:'projetos', processos:'processos', entregas:'entregas', chamados:'entregas', parceiros:'parceiros', horas:'horas', financeiro:'financeiro', indicadores:'indicadores', conhecimento:'conhecimento', admin:'admin', sobre:'inicio' };
 const PAI = { propostas:'comercial' };
-const MARCAS = { vitalis:{ nome:'Vitalis', texto:'Arquitetura e Engenharia em Saúde', site:'vitalisarquitetura.com' }, basalto:{ nome:'Basalto Labs', texto:'Software e tecnologia', site:'basaltolabs.com' } };
-const logo = (marca, forma = 'logo-horizontal-pequeno') => `<img class="logo-c" src="marca/${marca}/${forma}-fundo-claro.svg" alt="${MARCAS[marca].nome}"><img class="logo-e" src="marca/${marca}/${forma}-fundo-escuro.svg" alt="">`;
-function vestir(marca) {
-  document.documentElement.dataset.marca = marca;
-  $('#fav').href = `marca/${marca}/favicon.svg`; corDaBarra();
-}
 
-/* ---------- tema, trilho e gaveta ---------- */
-const temaAtual = () => document.documentElement.dataset.tema === 'escuro' ? 'escuro' : 'claro';
-function corDaBarra() {
-  const e = temaAtual() === 'escuro', b = $('#topo-tema'), nome = `Mudar para o tema ${e ? 'claro' : 'escuro'}`;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--fundo').trim());
-  if (b) { b.innerHTML = ic(e ? 'sol' : 'lua'); b.setAttribute('aria-label', nome); b.dataset.dica = nome; }
-}
-document.addEventListener('nro:tema', corDaBarra);
-FAZ.tema = () => { NRO.tema(temaAtual() === 'claro' ? 'escuro' : 'claro'); corDaBarra(); };
-const guarda = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* sem armazenamento: vale só agora */ } };
-const lido = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+/* ---------- trilho e gaveta ---------- */
+FAZ.tema = () => mudarTema(temaAtual() === 'claro' ? 'escuro' : 'claro');
+document.addEventListener('nro:tema', () => { const b = $('#topo-tema'), e = temaAtual() === 'escuro', nome = `Mudar para o tema ${e ? 'claro' : 'escuro'}`; b.innerHTML = ic(e ? 'sol' : 'lua'); b.setAttribute('aria-label', nome); b.dataset.dica = nome; });
 const MOVEL = matchMedia('(max-width:900px)');
 FAZ.recolher = (forcar) => {
   const fino = typeof forcar === 'boolean' ? forcar : !$('#app').classList.contains('fino'), b = $('#lt-recolher'), nome = fino ? 'Abrir o menu' : 'Recolher o menu';
@@ -62,8 +48,10 @@ function desenharCasca() {
   vestir(marca); $('#app').hidden = false; $('#fora').innerHTML = '';
   $('#burger').innerHTML = ic('menu') || '<svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>';
   $('#lt-recolher').innerHTML = '<svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.5 5v14"/></svg>';
-  $('#lt-marca').innerHTML = `${logo(marca)}<svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg>${CONFIG.ambiente ? `<span class="faixa-teste">${esc(CONFIG.ambiente)}</span>` : ''}`;
-  $('#lt-marca').setAttribute('aria-label', `${MARCAS[marca].nome}: trocar de ambiente`);
+  const varios = S.sessao.empresas.length > 1;
+  $('#lt-marca').innerHTML = `${logo(marca)}${varios ? '<svg class="n-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg>' : ''}${CONFIG.ambiente ? `<span class="faixa-teste">${esc(CONFIG.ambiente)}</span>` : ''}`;
+  $('#lt-marca').setAttribute('aria-label', varios ? `${MARCAS[marca].nome}: trocar de ambiente` : `${MARCAS[marca].nome}: ir para o início`);
+  if (varios) { $('#lt-marca').setAttribute('aria-haspopup', 'menu'); $('#lt-marca').setAttribute('aria-expanded', 'false'); } else { $('#lt-marca').removeAttribute('aria-haspopup'); $('#lt-marca').removeAttribute('aria-expanded'); }
   $('#busca-abre').innerHTML = `${ic('buscar')}<span>Buscar ou criar</span><kbd>/</kbd>`;
   $('#topo-caixa').innerHTML = `${ic('caixa')}<span class="n-n" data-n-caixa hidden></span>`; $('#topo-caixa').href = L('caixa'); $('#topo-caixa').hidden = !pode('caixa');
   $('#lt-conta').innerHTML = `${UI.retrato(S.eu)}<span class="sr">Sua conta: ${esc(S.eu.nome)}, ${esc(e.papeis.map(p => nomeDom('papel', p)).join(' e '))}</span>`;
@@ -72,7 +60,7 @@ function desenharCasca() {
   const pe = [['', 'Início', 'inicio', 'inicio'], ['caixa', 'Caixa', 'caixa', 'caixa'], ['trabalhos', 'Trabalhos', 'tarefa', 'meus_trabalhos'], ['atividades', 'Atividades', 'atividades', 'atividades'], ['projetos', 'Projetos', 'projetos', 'projetos'], ['agenda', 'Agenda', 'agenda', 'agenda'], ['financeiro', 'Financeiro', 'dinheiro', 'financeiro']].filter(i => pode(i[3])).slice(0, 5);
   $('#pe-m').innerHTML = pe.map(([k, rot, icone]) => `<a href="${L(k)}" data-k="${k}">${ic(icone)}${esc(rot)}${k === 'caixa' ? '<span class="n-n" data-n-caixa hidden></span>' : ''}</a>`).join(''); $('#pe-m').style.gridTemplateColumns = `repeat(${pe.length},1fr)`; $('#pe-m').hidden = pe.length < 2;
   $('#ft').innerHTML = `<span>${esc(CONFIG.assinatura)}, versão ${esc(VERSAO)}</span>`;
-  FAZ.recolher((lido('bs.menu') || (innerWidth < 1180 ? 'fino' : 'largo')) === 'fino'); prenderGaveta(); corDaBarra(); contar();
+  FAZ.recolher((lido('bs.menu') || (innerWidth < 1180 ? 'fino' : 'largo')) === 'fino'); prenderGaveta(); contar();
 }
 function marcarMenu() {
   const k = PAI[S.rota?.mod] || S.rota?.mod || '', fino = $('#app').classList.contains('fino') && !MOVEL.matches;
@@ -90,7 +78,7 @@ async function contar(itens) {
 }
 
 /* ---------- o seletor de ambiente, na logo ---------- */
-FAZ.ambientes = (_, el) => NRO.menu(el, [{ titulo:'Ambientes' }, ...S.sessao.empresas.map(e => ({
+FAZ.ambientes = (_, el) => S.sessao.empresas.length < 2 ? void (location.hash = L()) : NRO.menu(el, [{ titulo:'Ambientes' }, ...S.sessao.empresas.map(e => ({
   imagem:`marca/${e.chave}/favicon.svg`, texto:MARCAS[e.chave].nome, detalhe:MARCAS[e.chave].texto, marcado:e.chave === S.emp.chave, fazer:() => trocarAmbiente(e.chave) }))], { rotulo:'Ambientes' });
 function trocarAmbiente(chave) {
   if (chave === S.emp.chave) return void (location.hash = L());
@@ -100,7 +88,7 @@ function trocarAmbiente(chave) {
 }
 FAZ.conta = (_, el) => NRO.menu(el, [
   { eu:{ nome:S.eu.nome }, detalhe:S.eu.funcao || MARCAS[S.emp.chave].nome, seloHtml:tag(S.emp.papeis.map(p => nomeDom('papel', p)).join(', ')) }, '-',
-  { linha:'Aparência', opcoes:[['claro', 'Claro'], ['escuro', 'Escuro'], ['sistema', 'Auto']], valor:NRO.temaEscolhido(), aoMudar:t => { NRO.tema(t); corDaBarra(); } }, '-',
+  { linha:'Aparência', opcoes:[['claro', 'Claro'], ['escuro', 'Escuro'], ['sistema', 'Auto']], valor:NRO.temaEscolhido(), aoMudar:mudarTema }, '-',
   ...(API.motor.pessoas ? [{ titulo:'Ver como' }, ...API.motor.pessoas.map(p => ({ texto:p.nome, detalhe:p.papel, marcado:p.id === API.motor.atual(), fazer:() => { API.motor.trocar(p.id); recomecar(); } })), '-'] : []),
   { texto:'Atalhos do teclado', icone:'ajuda', atalho:'?', fazer:atalhos }, { texto:'Sobre o sistema', icone:'info', href:L('sobre') },
   ...(API.motor.pessoas ? [] : [{ texto:'Trocar a senha', icone:'senha', fazer:() => FAZ.trocarSenha() }, { texto:'Sair', icone:'sair', fazer:async () => { await API.motor.sair(); location.hash = ''; location.reload(); } }])], { rotulo:'Sua conta' });
@@ -116,7 +104,6 @@ const carregar = nome => carregados[nome] ||= new Promise((ok, erro) => { const 
 const biblioteca = src => carregados[src] ||= new Promise((ok, erro) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete carregados[src]; erro(new Error('Uma parte do sistema não carregou.')); }; document.head.append(s); });
 let vez = 0;
 async function navegar() {
-  if (/^#\/p\//.test(location.hash)) return abrirExterno(location.hash.slice(4));
   if (!S.sessao) return;
   const r = rota(), emp = S.sessao.empresas.find(e => e.chave === r.emp);
   if (!emp) { const u = S.sessao.empresas.find(e => e.chave === lido('bs.ambiente')) || S.sessao.empresas[0]; history.replaceState(null, '', `#/${u.chave}`); return navegar(); }

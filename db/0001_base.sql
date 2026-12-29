@@ -241,7 +241,7 @@ language sql immutable set search_path = '' as $$ select encode(sha256(convert_t
 create or replace function basalto.valida(p_tipo text, p_chave text, p_campo text default null) returns void
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  if p_chave is not null and not exists (select 1 from basalto.dominios where empresa = basalto.emp() and tipo = p_tipo and chave = p_chave) then
+  if p_chave is not null and not exists (select 1 from basalto.dominios where (empresa = basalto.emp() or p_tipo = 'categoria') and tipo = p_tipo and chave = p_chave) then
     perform basalto.recusa(format('Opção desconhecida: %s.', p_chave), coalesce(p_campo, p_tipo));
   end if;
 end $$;

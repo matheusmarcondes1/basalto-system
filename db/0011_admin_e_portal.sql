@@ -45,14 +45,22 @@ create or replace function basalto.convite_criar(p_nome text, p_acessos jsonb, p
 declare v text := basalto.codigo_convite();
 begin insert into basalto.convites (token_hash, nome, acessos, motivo, expira_em, criado_por) values (basalto.resumo_de(v), p_nome, p_acessos, p_motivo, now() + make_interval(days => p_dias), basalto.eu()); return regexp_replace(v, '(.{4})(?=.)', '\1-', 'g'); end $$;
 create or replace function basalto.f_convite_criar(p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_papel text := basalto.t(p, 'papel'); v_fim date := basalto.d(p, 'vence_em'); v text;
+declare v_papel text := basalto.t(p, 'papel'); v_fim date := basalto.d(p, 'vence_em'); v text; v_onde text[] := basalto.lista(p, 'ambientes'); x text; v_aqui text := basalto.emp(); v_pode boolean;
 begin
   if basalto.t(p, 'nome') is null then perform basalto.recusa('Para quem é o convite?', 'nome'); end if;
+  -- uma empresa, a outra ou as duas: só convida para onde é da sociedade
+  if coalesce(cardinality(v_onde), 0) = 0 then v_onde := array[v_aqui]; end if;
+  foreach x in array v_onde loop
+    if not exists (select 1 from basalto.empresas where chave = x) then perform basalto.recusa('Ambiente desconhecido.', 'ambientes'); end if;
+    perform set_config('basalto.empresa', x, true); v_pode := basalto.tem('socia'); perform set_config('basalto.empresa', v_aqui, true);
+    if not v_pode then perform basalto.recusa('Você só convida para um ambiente em que tem o papel de sociedade.', 'ambientes'); end if;
+  end loop;
+  if v_papel = 'parceiro' and v_onde <> array[v_aqui] then perform basalto.recusa('O cadastro de parceiro é de cada ambiente. Convide um de cada vez.', 'ambientes'); end if;
   if v_papel is null then perform basalto.recusa('Escolha o papel.', 'papel'); end if;
   if v_papel in ('contador','parceiro') and v_fim is null then perform basalto.recusa('Acesso externo precisa de data de fim.', 'vence_em'); end if;                                    -- RN-13
   if v_papel in ('contador','parceiro') and basalto.t(p, 'motivo') is null then perform basalto.recusa('Diga o motivo do acesso.', 'motivo'); end if;
   if v_papel = 'parceiro' and not exists (select 1 from basalto.parceiros where id = basalto.u(p, 'parceiro_id') and empresa = basalto.emp()) then perform basalto.recusa('Escolha o cadastro do parceiro.', 'parceiro_id'); end if;
-  v := basalto.convite_criar(basalto.t(p, 'nome'), jsonb_build_array(jsonb_build_object('empresa', basalto.emp(), 'papel', v_papel, 'vence_em', v_fim, 'parceiro_id', case when v_papel = 'parceiro' then basalto.u(p, 'parceiro_id') end)), basalto.t(p, 'motivo'));
+  v := basalto.convite_criar(basalto.t(p, 'nome'), (select jsonb_agg(jsonb_build_object('empresa', o, 'papel', v_papel, 'vence_em', v_fim, 'parceiro_id', case when v_papel = 'parceiro' then basalto.u(p, 'parceiro_id') end)) from unnest(v_onde) o), basalto.t(p, 'motivo'));
   perform basalto.registrar('acesso.convidar', 'acesso', basalto.t(p, 'nome'), 'Convite de ' || v_papel || ' para ' || basalto.t(p, 'nome')); return jsonb_build_object('codigo', v);
 end $$;
 create or replace function basalto.f_convite_revogar(p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -78,7 +86,10 @@ end $$;
 
 create or replace function basalto.f_admin(p jsonb) returns jsonb language sql security definer set search_path = '' as $$
   select jsonb_build_object('empresa', (select case when basalto.tem('socia') then to_jsonb(e) else to_jsonb(e) - 'parametros' - 'dados' end from basalto.empresas e where e.chave = basalto.emp()),
-    'acessos', coalesce((select jsonb_agg(jsonb_build_object('registro', m.registro, 'nome', m.nome, 'externo', m.externo, 'papel', q.papel, 'concedido_em', q.concedido_em, 'concedido_por', basalto.nome_de(q.concedido_por), 'motivo', q.motivo, 'vence_em', q.vence_em, 'revogado_em', q.revogado_em) order by q.revogado_em nulls first, m.nome) from basalto.papeis q join basalto.membros m using (registro) where q.empresa = basalto.emp()), '[]'),
+    'acessos', coalesce((select jsonb_agg(jsonb_build_object('registro', m.registro, 'nome', m.nome, 'externo', m.externo, 'papel', q.papel, 'concedido_em', q.concedido_em, 'concedido_por', basalto.nome_de(q.concedido_por), 'motivo', q.motivo, 'vence_em', q.vence_em, 'revogado_em', q.revogado_em,
+      'outros', (select coalesce(jsonb_agg(distinct w.empresa), '[]') from basalto.papeis w where w.registro = q.registro and w.empresa <> q.empresa and w.revogado_em is null and (w.vence_em is null or w.vence_em >= basalto.hoje()))) order by q.revogado_em nulls first, m.nome) from basalto.papeis q join basalto.membros m using (registro) where q.empresa = basalto.emp()), '[]'),
+    -- quem já entra na outra empresa e pode receber acesso a esta
+    'de_fora', case when basalto.tem('socia') then coalesce((select jsonb_agg(jsonb_build_object('registro', m.registro, 'nome', m.nome) order by m.nome) from basalto.membros m where m.ativo and not m.externo and not exists (select 1 from basalto.papeis q where q.registro = m.registro and q.empresa = basalto.emp() and q.revogado_em is null)), '[]') else '[]' end,
     'convites', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'nome', c.nome, 'acessos', c.acessos, 'expira_em', c.expira_em, 'criado_em', c.criado_em, 'usado_em', c.usado_em, 'revogado_em', c.revogado_em) order by c.criado_em desc) from basalto.convites c where c.acessos @> jsonb_build_array(jsonb_build_object('empresa', basalto.emp()))), '[]'),
     'automacoes', coalesce((select jsonb_agg(to_jsonb(a) || jsonb_build_object('ultima', (select max(criado_em) from basalto.automacao_execucoes r where r.empresa = a.empresa and r.automacao = a.chave), 'no_mes', (select count(*) from basalto.automacao_execucoes r where r.empresa = a.empresa and r.automacao = a.chave and r.criado_em > now() - interval '30 days' and r.resultado = 'ok')) order by a.chave) from basalto.automacoes a where a.empresa = basalto.emp()), '[]'),
     'trilha', case when basalto.tem('socia') then coalesce((select jsonb_agg(to_jsonb(x)) from (select t.id, t.em, t.ator, t.via, t.acao, t.objeto, t.objeto_id, t.resumo from basalto.trilha t where t.empresa = basalto.emp() order by t.id desc limit 300) x), '[]') else '[]' end) $$;

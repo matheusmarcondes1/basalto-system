@@ -712,6 +712,18 @@ create index horas_projeto_ix on basalto.horas (projeto_id, dia);
 -- ============================================================================
 -- 8. Financeiro
 -- ============================================================================
+-- O dinheiro é um só para as duas empresas, resumido em centros de custo. "empresa"
+-- nas tabelas abaixo diz de onde o valor veio (quem vendeu, quem emite a nota).
+create table basalto.centros_custo (
+  id        uuid primary key default gen_random_uuid(),
+  codigo    text not null unique check (codigo ~ '^[A-Z0-9][A-Z0-9-]{1,11}$'),
+  nome      text not null unique,
+  ordem     integer not null default 0,
+  ativo     boolean not null default true,
+  criado_em timestamptz not null default now()
+);
+create or replace function basalto.centro_padrao() returns uuid language sql stable security definer set search_path = '' as $$
+  select id from basalto.centros_custo where ativo order by ordem, criado_em limit 1 $$;
 create table basalto.contratos (                              -- recorrentes: sustentação, ferramentas, aluguel (RF-130)
   id uuid primary key default gen_random_uuid(),
   empresa text not null references basalto.empresas(chave),
@@ -721,7 +733,8 @@ create table basalto.contratos (                              -- recorrentes: su
   valor numeric(14,2) not null check (valor > 0),
   dia_vencimento integer not null check (dia_vencimento between 1 and 28),
   horas_mes numeric(7,1),                                      -- banco de horas da sustentação
-  inicio date not null, fim date, ativo boolean not null default true
+  inicio date not null, fim date, ativo boolean not null default true,
+  centro_id uuid not null default basalto.centro_padrao() references basalto.centros_custo(id)
 );
 
 create table basalto.notas_fiscais (
@@ -766,9 +779,11 @@ create table basalto.lancamentos (
   estorno_de    uuid references basalto.lancamentos(id), estorno_motivo text,
   conciliacao   text not null default 'pendente' check (conciliacao in ('pendente','conciliado','divergente')),
   comprovante_ref text,
+  centro_id     uuid not null default basalto.centro_padrao() references basalto.centros_custo(id),
   criado_em     timestamptz not null default now(),
   constraint lanc_pago_ck check ((situacao in ('pago','estornado')) = (pago_em is not null))
 );
+create index lancamentos_centro_ix on basalto.lancamentos (centro_id);
 create index lancamentos_vencer on basalto.lancamentos (empresa, vence_em) where situacao in ('previsto','a_vencer');
 create unique index lancamentos_contrato_uk on basalto.lancamentos (contrato_id, competencia) where contrato_id is not null;
 alter table basalto.notas_fiscais add constraint notas_lancamento_fk foreign key (lancamento_id) references basalto.lancamentos(id);

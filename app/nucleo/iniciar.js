@@ -1,11 +1,10 @@
 /* ============================================================
    COMEÇO
    Sem sessão: entrar. Com sessão e sem papel: usar o convite. Com papel:
-   o sistema. O endereço #/p/<código> é a página do cliente e não pede conta.
+   o sistema. O cliente não entra por aqui: a porta dele é outra (cliente/).
    ============================================================ */
 async function iniciar() {
   try { await API.iniciar(); } catch (e) { console.error(e); return semCasca(UI.vazio({ titulo:'O sistema não carregou', texto:e.message + ' Recarregue a página.' })); }
-  if (/^#\/p\//.test(location.hash)) return navegar();
   if (API.motor.aoMudar) API.motor.aoMudar(ev => { if (ev === 'PASSWORD_RECOVERY') telaSenha(); if (ev === 'SIGNED_OUT' && S.sessao) location.reload(); });
   if (/type=recovery/.test(location.hash)) return telaSenha();
   if (!(await API.motor.sessao())) return telaEntrar();
@@ -44,5 +43,4 @@ function telaConvite() {
   enviarForm(async v => { const r = await api('convite_aceitar', v, null); if (!r.aceito) throw new Error(r.mensagem); await recomecar(); });
 }
 FAZ.sairDaConta = async () => { await API.motor.sair(); location.reload(); };
-async function abrirExterno(codigo) { try { await carregar('externo'); await EXTERNO.abrir(codigo.split('?')[0]); } catch (e) { console.error(e); semCasca(UI.vazio({ titulo:'A página não carregou', texto:e.message })); } }
 iniciar();

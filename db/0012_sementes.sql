@@ -3,6 +3,9 @@
 -- Só vocabulário, referência e modelo. Nenhum cliente, valor, taxa, tabela de
 -- honorários, dado bancário ou CNPJ: isso entra pela tela, direto no banco.
 -- ============================================================================
+-- um centro de custo, usado pelas duas empresas
+insert into basalto.centros_custo (codigo, nome, ordem) values ('GERAL', 'Geral', 1);
+
 insert into basalto.empresas (chave, ordem, nome, descricao, prefixo_proposta, prefixo_projeto, prefixo_atividade, parametros) values
   ('vitalis', 1, 'Vitalis', 'Arquitetura e Engenharia em Saúde', 'VTA', '', 'V', '{"validade_dias":30,"prazo_padrao":30,"dias_para_pagar":5,"termos_versao":"1","janela":{"dias":[1,2,3,4,5],"inicio":"18:30","fim":"21:30","confirmada":false},
     "parcelas_padrao":[{"nome":"No aceite","percentual":50,"gatilho":"aceite"},{"nome":"Na conclusão para protocolo","percentual":50,"gatilho":"entrega"}]}'),

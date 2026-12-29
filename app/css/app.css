@@ -31,6 +31,7 @@
 .f-recusa{position:sticky;top:0;z-index:2}
 .fld .check input{margin-top:2px}
 
+#f-form .fld,.pilha .fld,#ac .fld{margin-bottom:0}.pilha .n-secao>.fld,.pilha #escopo~.fld{margin-bottom:16px}
 /* perguntas de conferência: a frase à esquerda, as respostas à direita */
 .pergunta{display:grid;gap:10px 20px;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:14px 0;border-top:1px solid var(--linha)}
 .pergunta:first-child{border-top:0}.pergunta p{margin:0}.pergunta small{display:block;color:var(--tinta-3);margin-top:2px}
@@ -46,7 +47,7 @@
 
 /* o texto que vai para o cliente, como ele vai ler */
 .recado-corpo{white-space:pre-wrap;padding:14px 16px;border-radius:var(--raio-m);background:var(--miolo);line-height:1.5;overflow-wrap:anywhere}
-.papel{white-space:normal;max-width:72ch}.papel h3{font-weight:600;font-size:var(--t-4);margin:24px 0 8px}.papel h3:first-child{margin-top:0}.papel li{margin:4px 0}
+.papel{white-space:normal;max-width:72ch}.papel h3{font-weight:600;font-size:var(--t-4);margin:24px 0 8px}.papel h3:first-child{margin-top:0}.papel li{margin:4px 0}.papel ul{padding-left:20px;list-style:disc}.papel p{margin:0 0 8px}
 
 /* calculadora da proposta: o que sobra em cada hora */
 .conta-linha{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px solid var(--linha)}.conta-linha:first-child{border-top:0}

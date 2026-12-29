@@ -13,6 +13,11 @@ create or replace function basalto.nome_dominio(p_empresa text, p_tipo text, p_c
   select coalesce((select nome from basalto.dominios where empresa = p_empresa and tipo = p_tipo and chave = p_chave), p_chave) $$;
 create or replace function basalto.ve_dinheiro() returns boolean language sql stable set search_path = '' as $$ select basalto.tem('socia','financeiro') $$;
 
+-- O dinheiro é compartilhado. Na caixa, cada valor aparece no ambiente de onde veio;
+-- quem cuida do financeiro em uma empresa só vê ali também o que veio da outra.
+create or replace function basalto.cuida(p_empresa text) returns boolean language sql stable security definer set search_path = '' as $$
+  select p_empresa = basalto.emp() or not exists (select 1 from basalto.papeis where registro = basalto.eu() and empresa = p_empresa and papel in ('socia','financeiro') and revogado_em is null and (vence_em is null or vence_em >= basalto.hoje())) $$;
+
 -- ---------- datas ----------
 create or replace function basalto.pascoa(ano integer) returns date language plpgsql immutable set search_path = '' as $$
 declare a int := ano % 19; b int := ano / 100; c int := ano % 100; d int; e int; f int; g int; h int; i int; k int; l int; m int; x int;

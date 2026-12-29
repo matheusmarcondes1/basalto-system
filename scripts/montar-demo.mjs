@@ -3,6 +3,7 @@
 import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { copiarCliente } from './montar.mjs';
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), p = (...x) => path.join(raiz, ...x), alvo = p('dist/demo');
 rmSync(alvo, { recursive:true, force:true }); mkdirSync(alvo, { recursive:true });
 cpSync(p('app'), alvo, { recursive:true }); rmSync(path.join(alvo, 'vendor/supabase-js-2.120.0.js'));
@@ -17,5 +18,8 @@ let h = readFileSync(path.join(alvo, 'index.html'), 'utf8');
 h = h.replace(/<script src="vendor\/supabase[^>]*><\/script>\n?/, '').replace('<script src="nucleo/api.js">', '<script src="demo/motor-demo.js"></script>\n<script src="nucleo/api.js">')
   .replace(/<title>[^<]*<\/title>/, '<title>Sistema Basalto e Vitalis</title>\n<meta name="claude:search" content="Demonstração do sistema de gestão da Vitalis (arquitetura e engenharia em saúde) e da Basalto Labs (software), com um seletor de ambiente na logo. Traz funil comercial, propostas, projetos, processos em órgãos, entregas de software, chamados, financeiro, caixa e agenda. Todos os dados são inventados.">');
 writeFileSync(path.join(alvo, 'index.html'), h);
+/* a porta do cliente, com as peças comuns ao lado dela */
+copiarCliente(path.join(alvo, 'cliente')); cpSync(p('demo/porta-demo.js'), path.join(alvo, 'cliente/porta-demo.js'));
+const ic = path.join(alvo, 'cliente/index.html'); writeFileSync(ic, readFileSync(ic, 'utf8').replace('<script src="cliente.js">', '<script src="porta-demo.js"></script>\n<script src="cliente.js">'));
 let n = 0, b = 0; (function anda(d) { for (const f of readdirSync(d)) { const s = statSync(path.join(d, f)); s.isDirectory() ? anda(path.join(d, f)) : (n++, b += s.size); } })(alvo);
 console.log(`dist/demo: ${n} arquivos, ${(b / 1048576).toFixed(1)} MB`);
