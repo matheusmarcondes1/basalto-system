@@ -36,12 +36,46 @@ node scripts/montar.mjs
 
 | Pasta | Endereço |
 |---|---|
-| `dist/sistema` | `sistema.basaltolabs.com` |
-| `dist/cliente` | `cliente.basaltolabs.com` |
+| `dist/sistema` | `panorama.basaltolabs.com` |
+| `dist/cliente` | `cliente.basaltolabs.com`, e `cliente.vitalisarquitetura.com` quando o domínio estiver ativo |
 
 São dois sites estáticos. Os cabeçalhos de segurança estão no arquivo `_headers` de cada um.
 
 Ao mudar de endereço ou de banco, confira três lugares: `app/nucleo/config.js` (`url`, `chave`, `cliente`), `connect-src` nos dois `_headers` e, no Supabase, **Authentication › URL Configuration** (sem isso o link de "Esqueci a senha" não volta para o sistema).
+
+Cada envio ao ramo de trabalho publica sozinho nos dois projetos do Cloudflare Pages (`basalto-sistema` e `basalto-cliente`).
+
+### Porta do cliente no domínio da Vitalis
+
+1. Resolver a suspensão do domínio `vitalisarquitetura.com` no registrador.
+2. No DNS dele, criar `cliente` como CNAME para `basalto-cliente.pages.dev`.
+3. No Cloudflare Pages, projeto `basalto-cliente`, incluir `cliente.vitalisarquitetura.com` em Custom domains.
+4. Em `app/nucleo/config.js`, trocar `cliente.vitalis` para o endereço novo.
+
+## Nota fiscal de serviço
+
+O caminho sem certificado funciona desde já: preparar, aprovar, emitir no portal nacional e trazer o XML. Antes, preencha **Financeiro › Notas › Dados fiscais** em cada empresa, com os códigos que a contabilidade informar.
+
+Para o envio direto:
+
+1. Converter o certificado A1 (`.pfx`) em dois textos, num computador de confiança. O comando pede a senha do certificado.
+
+```bash
+openssl pkcs12 -legacy -in empresa.pfx -clcerts -nokeys | openssl x509 -out cert.pem
+openssl pkcs12 -legacy -in empresa.pfx -nocerts -nodes | openssl pkcs8 -topk8 -nocrypt -out chave.pem
+```
+
+2. No Supabase, em **Edge Functions › Secrets**, criar `NFSE_CERT_VITALIS` e `NFSE_CHAVE_VITALIS` (ou `_BASALTO`) com o conteúdo dos arquivos. Depois, apagar os dois arquivos.
+3. Em Dados fiscais, ligar o envio direto em **Teste**. O teste vai à produção restrita e não gera nota.
+4. Com o teste aceito, trocar para **Produção**.
+
+A função é `supabase/functions/basalto-nfse`, publicada com conferência de sessão ligada. Se o endereço do sistema mudar, atualize o segredo `NFSE_ORIGENS`. **O envio ainda não foi provado contra o emissor real**, porque isso exige o certificado de uma empresa: o primeiro teste confirma o nome dos campos da resposta.
+
+Cancelar uma nota emitida continua sendo no portal. O sistema guarda o registro.
+
+## Folha de pagamento
+
+O sistema calcula INSS, IRRF e FGTS pela tabela vigente no mês (**Folha › Tabelas**), fecha a folha e cria as contas a pagar. Não transmite eSocial, FGTS Digital nem DCTFWeb, e não paga ninguém. Mês sem tabela oficial cadastrada não abre: em janeiro, inclua a tabela do INSS do ano assim que a portaria sair.
 
 ## Antes de usar com dado real
 
@@ -49,4 +83,5 @@ Ao mudar de endereço ou de banco, confira três lugares: `app/nucleo/config.js`
 - [ ] Verificação de e-mail e proteção contra senha vazada ligadas no Auth
 - [ ] Envio de e-mail próprio no Auth (o padrão do Supabase tem limite baixo)
 - [ ] Repositório privado
+- [ ] Salário, CPF e certificado da empresa só no banco de produção
 - [ ] Itens de "A confirmar" em [`decisoes.md`](decisoes.md) respondidos

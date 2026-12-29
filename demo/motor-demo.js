@@ -25,6 +25,8 @@ window.MOTOR_DEMO = async () => {
     pessoas:PESSOAS, atual:() => eu, trocar:id => { eu = id; },
     chamar:(acao, empresa, dados) => como('authenticated', { sub:uid(eu), role:'authenticated' }, 'select public.basalto_api($1,$2,$3::jsonb) r', [acao, empresa, JSON.stringify(dados)]),
     publico,
+    /* a demonstração não fala com o emissor nacional */
+    funcao:async (nome, { acao }) => acao === 'situacao' ? { status:'ok', certificado:false } : { status:'recusado', mensagem:'Na demonstração a nota não sai daqui. No sistema de verdade, ela vai ao emissor nacional.' },
     sessao:async () => ({}), sair:async () => {}
   };
 };

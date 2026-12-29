@@ -1,5 +1,8 @@
 import test from 'node:test'; import { mundo, assert } from '../apoio.mjs';
 const m = await mundo(); const { ok, nao, um, todos, db } = m;
+// a equipe e as folhas da demonstração saem: aqui cada teste cria as suas. Pagamento não se apaga pelo sistema, daí a trava desligada só para isto
+await db.exec(`alter table basalto.lancamentos disable trigger user; delete from basalto.lancamentos where folha_id is not null; alter table basalto.lancamentos enable trigger user;
+  delete from basalto.folha_itens; delete from basalto.folhas; delete from basalto.ausencias; delete from basalto.colaborador_documentos; delete from basalto.remuneracoes; delete from basalto.colaboradores`);
 const conta = async (sql, a = []) => (await um(`select ${sql} v`, a)).v;
 const INSS = `(select dados from basalto.referencias where tipo = 'inss' and vigente_de = '2026-01-01')`, IRRF = `(select dados from basalto.referencias where tipo = 'irrf' and vigente_de = '2026-01-01')`;
 const pessoa = async (x = {}) => (await ok(1, x.empresa || 'vitalis', 'colaborador_salvar', { nome:'Pessoa Teste', cargo:'Projetista', vinculo:'clt', admissao:'2026-01-05', atua_em:['vitalis'], ...x })).id;
@@ -32,7 +35,7 @@ test('a folha calcula cada vínculo, fecha uma vez e vira conta a pagar', async 
   await ok(1, 'vitalis', 'folha_item_salvar', { id:de(clt).id, base:3000, extras:[{ nome:'Hora extra', tipo:'provento', valor:200, incide:true }, { nome:'Vale-transporte', tipo:'desconto', valor:100, incide:false }] }); await ok(1, 'vitalis', 'folha_salvar', { id, pagar_em:'2026-11-06', guias:[{ nome:'INSS da empresa', valor:640 }] });
   await nao(2, 'vitalis', 'folha_mover', { id, estado:'fechada' }, null, 'sem_permissao'); await ok(1, 'vitalis', 'folha_mover', { id, estado:'fechada' }); await nao(1, 'vitalis', 'folha_mover', { id, estado:'fechada' });
   const l = await todos(`select descricao, valor::float v, vence_em::text d, categoria from basalto.lancamentos where folha_id = $1 order by valor`, [id]), g = n => l.find(x => x.descricao.startsWith(n)); assert.equal(l.length, 7);
-  assert.equal(g('Um CLT').v, 2827.40); assert.equal(g('INSS descontado').v, 822.60); assert.equal(g('FGTS').v, 256); assert.equal(g('INSS da empresa').v, 640); assert.equal(g('FGTS').d, '2026-11-20');
+  assert.equal(g('Um CLT').v, 2827.40); assert.equal(g('INSS descontado').v, 822.60); assert.equal(g('FGTS').v, 256); assert.equal(g('INSS da empresa').v, 640); assert.equal(g('FGTS').d, '2026-11-19', '20 de novembro é feriado: antecipa');
   const i = await um(`select sum(bruto)::float b, sum(liquido + inss + irrf + outros)::float s from basalto.folha_itens where folha_id = $1`, [id]); assert.equal(i.b, i.s, 'bruto é igual a líquido mais descontos');
   await nao(1, 'vitalis', 'folha_item_salvar', { id:de(clt).id, base:1 }); await nao(1, 'vitalis', 'remuneracao_salvar', { id:clt, desde:'2026-10-01', valor:9999 }); await ok(1, 'vitalis', 'remuneracao_salvar', { id:clt, desde:'2026-11-01', valor:3300 });
   assert.ok((await ok(5, 'vitalis', 'folha')).folhas.some(x => x.id === id), 'a contadora vê a folha fechada');

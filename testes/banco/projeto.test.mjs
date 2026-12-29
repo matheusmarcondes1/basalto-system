@@ -1,6 +1,6 @@
 import test from 'node:test'; import { mundo, venda, assert } from '../apoio.mjs';
 const m = await mundo(); const { ok, nao, um, todos, db, publico } = m;
-const v = await venda(m, { ate:'enviada', valor:3000 }); await publico('aceitar', v.codigo, { nome:'Pessoa Teste', documento:'11222333000144', concordo:true, sha256:v.sha }); const pr = await um('select id, codigo from basalto.projetos where proposta_id = $1', [v.proposta]), cod = pr.codigo;
+const v = await venda(m, { ate:'enviada', valor:3000 }); await publico('aceitar', v.codigo, { nome:'Pessoa Teste', documento:'99222333000122', concordo:true, sha256:v.sha }); const pr = await um('select id, codigo from basalto.projetos where proposta_id = $1', [v.proposta]), cod = pr.codigo;
 
 test('o prazo só começa com aceite, primeira parcela e documentos', async () => {
   const ini = async () => (await um('select prazo_inicia_em from basalto.projetos where id = $1', [pr.id])).prazo_inicia_em; assert.equal(await ini(), null);

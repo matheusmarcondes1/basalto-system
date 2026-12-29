@@ -16,6 +16,7 @@ function motorSupabase() {
   return {
     chamar: (acao, empresa, dados) => rpc('basalto_api', { p_acao:acao, p_empresa:empresa, p_dados:dados }),
     publico: (acao, codigo, dados) => rpc('basalto_publico', { p_acao:acao, p_codigo:codigo, p_dados:dados }),
+    funcao: async (nome, dados) => { const { data, error } = await sb.functions.invoke(nome, { body:dados }); if (error) throw error; return data; },
     sessao: async () => (await sb.auth.getSession()).data.session,
     entrar: (email, password) => sb.auth.signInWithPassword({ email, password }),
     criar: (email, password) => sb.auth.signUp({ email, password }),

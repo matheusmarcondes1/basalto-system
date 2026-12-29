@@ -17,6 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: testes/package-lock.json }
       - run: npm ci
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxml2-utils   # confere a nota no XSD oficial
       - run: npm run regras
       - run: npm run banco
   telas:

@@ -22,7 +22,9 @@ Sistema de gestão da Vitalis e da Basalto Labs. Comece pelo `README.md`. A espe
 - Rotas: `#/vitalis/...` e `#/basalto/...`. Botão chama `FAZ.<nome>` por `data-faz`; nada de `onclick`, que a política de segurança bloqueia.
 - Diferença entre as empresas é dado (`dominios`, `tipologias`, `parametros`) sempre que possível. No código, use `vitalis()`.
 - Dinheiro em `numeric`, com teste de arredondamento e parcelas somando o total.
-- `db/0001` a `0013` já estão aplicadas no banco de homologação. Mudança nova é arquivo novo.
+- `db/0001` a `0015` já estão aplicadas no banco de homologação. Mudança nova é arquivo novo.
+- Os arquivos do app dividem o mesmo escopo global: nome de nível de fora não se repete (`npm run regras` confere).
+- `supabase/functions/basalto-nfse`: assina e envia a nota. O certificado fica nos segredos do projeto, nunca em arquivo ou tabela.
 
 ## Textos
 

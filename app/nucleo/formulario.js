@@ -10,7 +10,8 @@
             se:v => bool }
    tipo: texto (o normal), numero, dinheiro, percentual, data, hora, area,
          escolha, varias, sim, email, telefone, endereco, linhas (uma por
-         linha, vira lista) e titulo (só separa).
+         linha, vira lista), cidade (lista do IBGE; devolve { codigo, nome, uf,
+         rotulo }), arquivo (devolve o arquivo) e titulo (só separa).
    ============================================================ */
 const lerNumero = v => { v = String(v ?? '').trim().replace(/[R$\s%]/g, ''); if (!v) return null; if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.'); const n = Number(v); return Number.isFinite(n) ? n : NaN; };
 const TIPOS = { data:'date', hora:'time', email:'email', telefone:'tel', endereco:'url', senha:'password' };
@@ -24,6 +25,8 @@ function campoHtml(c, v) {
   if (c.tipo === 'area' || c.tipo === 'linhas') return UI.campo({ ...base, valor:c.tipo === 'linhas' ? lista(v).join('\n') : v, linhas:c.linhas || 4 });
   if (c.tipo === 'dinheiro') return UI.campo({ ...base, valor:v == null || v === '' ? '' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits:2 }), exemplo:c.exemplo || '0,00', extra:{ inputmode:'decimal' } });
   if (c.tipo === 'percentual') return UI.campo({ ...base, valor:v == null || v === '' ? '' : String(+(v * 100).toFixed(2)).replace('.', ','), extra:{ inputmode:'decimal' } });
+  if (c.tipo === 'cidade') return UI.campo({ ...base, valor:'', exemplo:c.exemplo || 'Comece a escrever', extra:{ list:id + '-l', autocomplete:'off', 'data-cidade':v || '' } }) + `<datalist id="${id}-l"></datalist>`;
+  if (c.tipo === 'arquivo') return UI.campo({ ...base, tipo:'file', extra:{ accept:c.aceita || '' } });
   if (c.tipo === 'numero') return UI.campo({ ...base, valor:v == null ? '' : String(v).replace('.', ','), extra:{ inputmode:'decimal' } });
   return UI.campo({ ...base, tipo:TIPOS[c.tipo] || 'text', valor:c.tipo === 'hora' && v ? String(v).slice(0, 5) : v, extra:{ ...(c.extra || {}), autocomplete:c.auto || 'off' } });
 }
@@ -31,10 +34,20 @@ function lerCampo(c, raiz) {
   const el = raiz.querySelector('#f-' + c.id); if (!el) return undefined;
   if (c.tipo === 'sim') return el.checked;
   if (c.tipo === 'varias') return [...el.querySelectorAll('input:checked')].map(x => x.value);
+  if (c.tipo === 'arquivo') return el.files[0] || null;
+  if (c.tipo === 'cidade') { const x = el.value.trim(); if (!x) return null; const m = acharCidade(x); if (!m) throw { campo:c.id, message:'Escolha a cidade na lista.' }; return m; }
   const v = el.value.trim();
   if (c.tipo === 'linhas') return v.split('\n').map(x => x.trim()).filter(Boolean);
   if (['numero', 'dinheiro', 'percentual'].includes(c.tipo)) { const n = lerNumero(v); if (Number.isNaN(n)) throw { campo:c.id, message:'Escreva um número.' }; return n == null ? null : c.tipo === 'percentual' ? +(n / 100).toFixed(6) : n; }
   return v === '' ? null : v;
+}
+/* cidade: a pessoa escreve, a lista mostra as que combinam, e o código do IBGE vai junto */
+let CIDADES = null;
+const acharCidade = x => { const k = semAcento(x).replace(/\s*[/,-]\s*([a-z]{2})$/, '/$1'); return CIDADES?.porCodigo.get(x) || CIDADES?.porNome.get(k) || null; };
+async function ligarCidades(form) {
+  const els = [...form.querySelectorAll('[data-cidade]')]; if (!els.length) return;
+  await biblioteca('dados/municipios.js'); if (!CIDADES) { const l = MUNICIPIOS.map(m => ({ ...m, rotulo:`${m.nome}/${m.uf}`, busca:semAcento(`${m.nome}/${m.uf}`) })); CIDADES = { l, porCodigo:new Map(l.map(m => [m.codigo, m])), porNome:new Map(l.map(m => [m.busca, m])) }; }
+  for (const el of els) { const m = acharCidade(el.dataset.cidade), dl = form.querySelector(`#${el.id}-l`), encher = () => { const q = semAcento(el.value.trim()); dl.innerHTML = q.length < 2 ? '' : [...CIDADES.l.filter(x => x.busca.startsWith(q)), ...CIDADES.l.filter(x => !x.busca.startsWith(q) && x.busca.includes(q))].slice(0, 12).map(x => `<option value="${esc(x.rotulo)}">`).join(''); }; if (m && !el.value) el.value = m.rotulo; el.addEventListener('input', encher); }
 }
 function folhaDe({ titulo, subtitulo, campos, valores = {}, botao = 'Salvar', acao, fixos = {}, ok, aoSalvar, aoAbrir, confirma, perigo, larga, monta }) {
   const reais = campos.filter(Boolean), val = c => c.valor !== undefined ? c.valor : valores[c.id];
@@ -46,7 +59,7 @@ function folhaDe({ titulo, subtitulo, campos, valores = {}, botao = 'Salvar', ac
   const enviar = () => NRO.ocupado(bok, async () => {
     form.querySelectorAll('[aria-invalid]').forEach(x => UI.erroNoCampo(x.id, '')); form.querySelectorAll('.n-erro').forEach(x => { x.textContent = ''; }); f.querySelector('.f-recusa')?.remove();
     try {
-      const v = ler(), dados = { ...fixos, ...(monta ? monta(v) : v) };
+      const v = ler(), dados = { ...fixos, ...(monta ? await monta(v) : v) };
       const r = aoSalvar && !acao ? await aoSalvar(dados, f) : await api(acao, dados);
       if (r === false) return;
       f.close(); if (ok) NRO.recado(typeof ok === 'function' ? ok(r) : ok);
@@ -59,7 +72,7 @@ function folhaDe({ titulo, subtitulo, campos, valores = {}, botao = 'Salvar', ac
     }
   });
   form.addEventListener('submit', e => { e.preventDefault(); enviar(); }); form.addEventListener('input', acertar); form.addEventListener('change', acertar);
-  bok.onclick = enviar; acertar(); aoAbrir?.(f, form);
+  bok.onclick = enviar; acertar(); ligarCidades(form).catch(e => NRO.recado(e.message, { erro:true })); aoAbrir?.(f, form);
   (form.querySelector('input:not([type=checkbox]):not([type=radio]),textarea,select'))?.focus({ preventScroll:true });
   return f;
 }

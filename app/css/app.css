@@ -89,3 +89,5 @@
 /* tabela oficial: poucas linhas, para ler */
 .tab-lei{overflow-x:auto;margin-bottom:16px}.tab-lei :is(th,td){padding:9px 12px 9px 0;border-bottom:1px solid var(--linha);text-align:left;font-variant-numeric:tabular-nums}.tab-lei th{font-size:var(--t-menor);font-weight:500;color:var(--tinta-2)}
 .conta-linha.total{border-top:2px solid var(--linha);margin-top:4px;padding-top:12px;font-size:var(--t-4)}
+/* mosaico sem nenhum bloco: o aviso ocupa a linha toda, não uma coluna de doze */
+.n-mosaico>:not(.n-mz){grid-column:1/-1}

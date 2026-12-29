@@ -23,6 +23,12 @@ O que foi decidido na construção da versão 0.1, por quê, e o que ainda preci
 | Porta do cliente | Link individual, sem conta nem senha, com validade | O cliente entra poucas vezes; senha viraria suporte |
 | Porta única no banco | O navegador alcança duas funções; as tabelas ficam num esquema fechado | O banco é dividido com outros pilotos |
 | Sem compilação | Arquivos servidos como estão | Menos peças para manter |
+| Pessoas da equipe | Um cadastro só, com a empresa que contrata e as empresas em que atua | A mesma pessoa pode trabalhar para as duas |
+| Salário e CPF | Só sócia e financeiro veem; a contadora vê a folha fechada; o assistente não vê | Menor acesso possível |
+| Folha | Calculada só para vínculo com desconto (CLT e pró-labore); estágio e PJ entram como valor a pagar | "Quando aplicável" |
+| 13º, férias e rescisão | O sistema registra os valores da contabilidade, não calcula | A regra depende do caso |
+| Nota fiscal | O sistema monta a declaração no leiaute nacional; emite pelo portal ou direto, com certificado | Funciona sem certificado, e melhora com ele |
+| Nota enviada sem resposta | Não volta, não cancela e só repete a mesma declaração | Evita duas notas para o mesmo serviço |
 | Demonstração | As mesmas migrações rodando num Postgres no navegador | O que se vê é a regra de verdade, sem dado real |
 
 ## Processos da Basalto
@@ -36,11 +42,14 @@ Desenvolvidos a partir do que já existia para a Vitalis: funil, proposta em tr�
 | Prazo dos chamados, parcelas, prazo e validade padrão da Basalto | Proposta inicial, em Administração › Empresa | Sociedade |
 | Itens de conferência que bloqueiam publicação ou protocolo | Proposta inicial, em Conhecimento › O que conferir | Sociedade |
 | Normas de referência | Entraram sem data de conferência; a tela avisa | Responsável técnica |
-| Imposto e código de serviço (P-07) | Campo em branco, com aviso | Contadora |
+| Código de serviço, NBS, regime e total aproximado de tributos (P-07) | Em branco, em Dados fiscais | Contadora |
+| IBS e CBS na nota do Simples a partir de 2027 (CST, classificação e indicador da operação) | Em branco; a nota de 2027 não gera declaração sem eles | Contadora |
+| Tabela do INSS de 2027 | Não publicada em 29/12/2026; a folha de janeiro espera | Contadora |
+| INSS da empresa sobre a folha | Entra como guia, com o valor da contabilidade | Contadora |
 | Honorários, valor-hora e margem mínima (P-06) | Em branco | Sociedade |
 | Aceite eletrônico simples (P-09) | Guarda data, nome, documento e resumo do PDF | Assessoria jurídica |
 | Licença do SOMA e da biblioteca (P-03) | Uso autorizado de palavra; falta o documento | Quem é titular do código |
 
 ## Ainda não faz
 
-Classificar arquivo, escrever resumo do dia e da semana (aparecem como "Em breve" nas automações), emitir nota fiscal, ler e-mail, agenda ou Drive, e enviar mensagem sozinho. O sistema prepara o texto; a pessoa envia.
+Classificar arquivo, escrever resumo do dia e da semana (aparecem como "Em breve" nas automações), cancelar nota no emissor, transmitir eSocial, ler e-mail, agenda ou Drive, e enviar mensagem sozinho. O sistema prepara o texto; a pessoa envia.
