@@ -4,10 +4,12 @@
    o sistema. O cliente não entra por aqui: a porta dele é outra (cliente/).
    ============================================================ */
 async function iniciar() {
+  if (SAINDO) return;
   try { await API.iniciar(); } catch (e) { console.error(e); return semCasca(UI.vazio({ titulo:'O sistema não carregou', texto:(e?.message || 'Uma parte não chegou.') + ' Recarregue a página.' })); }
   if (API.motor.aoMudar) API.motor.aoMudar(ev => { if (ev === 'PASSWORD_RECOVERY') telaSenha(); if (ev === 'SIGNED_OUT' && S.sessao) location.reload(); });
   if (/type=recovery/.test(location.hash)) return telaSenha();
-  if (!(await API.motor.sessao())) return telaEntrar();
+  if (PASSAGEM.carta) try { await API.motor.receber(await PASSAGEM.abrir(PASSAGEM.carta)); } catch (e) { console.warn('passagem', e?.message); PASSAGEM.falhou = true; }
+  if (!(await API.motor.sessao())) { if (PASSAGEM.veioDe && !PASSAGEM.carta && await PASSAGEM.pedir(PASSAGEM.veioDe)) return; telaEntrar(); if (PASSAGEM.falhou) $('#e-geral').innerHTML = UI.nota('aviso', 'A entrada não se completou. Entre por aqui.'); return; }
   await recomecar();
 }
 async function recomecar() {
@@ -17,8 +19,8 @@ async function recomecar() {
 }
 const semCasca = html => { $('#app').hidden = true; $('#fora').innerHTML = html; };
 function moldura(miolo) {
-  vestir('basalto');
-  semCasca(`<div class="entrar"><div class="entrar-arte" aria-hidden="true"></div><main class="entrar-form"><div class="entrar-logos">${logo('basalto', 'logo-horizontal')}${logo('vitalis', 'logo-horizontal')}</div>${miolo}<p class="n-ajuda">${esc(CONFIG.assinatura)}, versão ${esc(VERSAO)}</p></main></div>`);
+  vestir(ENTRADA || 'basalto'); if (ENTRADA) document.title = MARCAS[ENTRADA].nome;
+  semCasca(`<div class="entrar"><div class="entrar-arte" aria-hidden="true"></div><main class="entrar-form"><div class="entrar-logos">${ENTRADA ? logo(ENTRADA, 'logo-horizontal') : logo('basalto', 'logo-horizontal') + logo('vitalis', 'logo-horizontal')}</div>${miolo}<p class="n-ajuda">${esc(CONFIG.assinatura)}, versão ${esc(VERSAO)}</p></main></div>`);
 }
 const enviarForm = (fn) => { const f = $('#fora form'); f.addEventListener('submit', e => { e.preventDefault(); const b = f.querySelector('[type=submit]'); f.querySelectorAll('.n-erro').forEach(x => { x.textContent = ''; }); $('#e-geral').innerHTML = ''; NRO.ocupado(b, async () => { try { await fn(Object.fromEntries(new FormData(f))); } catch (er) { $('#e-geral').innerHTML = UI.nota('erro', esc(er.message)); } }); }); f.querySelector('input')?.focus(); };
 const ERRO_AUTH = { 'Invalid login credentials':'E-mail ou senha não conferem.', 'User already registered':'Este e-mail já tem conta. Entre com a sua senha.', 'Email not confirmed':'Confirme o e-mail pela mensagem que você recebeu.' };
@@ -30,7 +32,7 @@ function telaEntrar(criar) {
     <button type="submit" class="btn solid grande">${criar ? 'Criar conta' : 'Entrar'}</button></form>
     <div class="linha">${criar ? bt('Já tenho conta', 'telaEntrar', false) : bt('Tenho um convite', 'telaEntrar', true) + bt('Esqueci a senha', 'telaRecuperar')}</div>`);
   enviarForm(async v => { if (!v.email?.trim()) return UI.erroNoCampo('email', 'Escreva o e-mail.'); if ((v.senha || '').length < (criar ? 8 : 1)) return UI.erroNoCampo('senha', criar ? 'Use pelo menos 8 caracteres.' : 'Escreva a senha.');
-    const d = ver(await API.motor[criar ? 'criar' : 'entrar'](v.email.trim(), v.senha)); if (criar && !d.session) return void ($('#e-geral').innerHTML = UI.nota('ok', 'Enviamos um e-mail para você confirmar a conta. Depois, entre por aqui.')); await recomecar(); });
+    const d = ver(await API.motor[criar ? 'criar' : 'entrar'](v.email.trim(), v.senha)); if (criar && !d.session) return void ($('#e-geral').innerHTML = UI.nota('ok', 'Enviamos um e-mail para você confirmar a conta. Depois, entre por aqui.')); if (ENTRADA) return PASSAGEM.levar(d.session); await recomecar(); });
 }
 FAZ.telaEntrar = c => telaEntrar(c);
 FAZ.telaRecuperar = () => { moldura(`<h1>Trocar a senha</h1><p class="n-guia">Enviamos um link para o seu e-mail.</p><form novalidate><div id="e-geral"></div>${UI.campo({ id:'email', rotulo:'E-mail', tipo:'email' })}<button type="submit" class="btn solid grande">Enviar o link</button></form><div class="linha">${bt('Voltar', 'telaEntrar', false)}</div>`);

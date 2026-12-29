@@ -10,6 +10,10 @@ const CONFIG = {
   /* A porta do cliente: outro aplicativo, no mesmo banco. Cada empresa manda o
      link pelo endereço dela. */
   cliente: { basalto: 'https://cliente.basaltolabs.com/', vitalis: 'https://cliente.vitalisarquitetura.com/' },
+  /* O sistema mora num endereço só. As outras entradas mostram a tela de entrar com a marca
+     da empresa e trazem a pessoa para cá (nucleo/passagem.js). */
+  sistema: 'https://panorama.basaltolabs.com/',
+  entradas: { vitalis: 'https://panorama.vitalisarquitetura.com/' },
   ambiente: 'homologação',
   assinatura: 'Basalto Labs'
 };

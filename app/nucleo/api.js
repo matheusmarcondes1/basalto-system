@@ -11,7 +11,7 @@ const API = {
 };
 function motorSupabase() {
   if (!window.supabase) throw new Error('A biblioteca de conexão não carregou.');
-  const sb = window.supabase.createClient(CONFIG.url, CONFIG.chave, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, storageKey:'basalto.sessao' } });
+  const sb = window.supabase.createClient(CONFIG.url, CONFIG.chave, { auth:{ persistSession:!ENTRADA, autoRefreshToken:!ENTRADA, detectSessionInUrl:!ENTRADA, storageKey:'basalto.sessao' } }); // na entrada a sessão não fica guardada: ela é do sistema
   const rpc = async (nome, args) => { const { data, error } = await sb.rpc(nome, args); if (error) throw error; return data; };
   return {
     chamar: (acao, empresa, dados) => rpc('basalto_api', { p_acao:acao, p_empresa:empresa, p_dados:dados }),
@@ -20,8 +20,9 @@ function motorSupabase() {
     sessao: async () => (await sb.auth.getSession()).data.session,
     entrar: (email, password) => sb.auth.signInWithPassword({ email, password }),
     criar: (email, password) => sb.auth.signUp({ email, password }),
-    recuperar: email => sb.auth.resetPasswordForEmail(email, { redirectTo:location.origin + location.pathname }),
+    recuperar: email => sb.auth.resetPasswordForEmail(email, { redirectTo:ENTRADA ? CONFIG.sistema : location.origin + location.pathname }),
     trocarSenha: password => sb.auth.updateUser({ password }),
+    receber: async s => { const { data, error } = await sb.auth.setSession(s); if (error) throw error; return data.session; },
     sair: () => sb.auth.signOut(),
     aoMudar: fn => sb.auth.onAuthStateChange((ev, s) => fn(ev, s))
   };

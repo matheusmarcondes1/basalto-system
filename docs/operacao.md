@@ -36,7 +36,7 @@ node scripts/montar.mjs
 
 | Pasta | Endereço |
 |---|---|
-| `dist/sistema` | `panorama.basaltolabs.com` |
+| `dist/sistema` | `panorama.basaltolabs.com`. Em `panorama.vitalisarquitetura.com`, só a tela de entrar |
 | `dist/cliente` | `cliente.basaltolabs.com` e `cliente.vitalisarquitetura.com` |
 
 Quem recarrega a página recebe a versão nova. Duas coisas garantem isso: cada publicação põe um carimbo no endereço dos arquivos (`?v=`), e no Cloudflare a regra de cache "Panorama", nas duas zonas, faz valer o `Cache-Control` do projeto. Sem a regra, o domínio manda o navegador guardar arquivo por quatro horas. Endereço novo do sistema entra nessa regra.
@@ -46,6 +46,12 @@ São dois sites estáticos. Os cabeçalhos de segurança estão no arquivo `_hea
 Ao mudar de endereço ou de banco, confira três lugares: `app/nucleo/config.js` (`url`, `chave`, `cliente`), `connect-src` nos dois `_headers` e, no Supabase, **Authentication › URL Configuration** (sem isso o link de "Esqueci a senha" não volta para o sistema).
 
 Cada envio ao ramo de trabalho publica sozinho nos dois projetos do Cloudflare Pages (`basalto-sistema` e `basalto-cliente`).
+
+### Entrada da Vitalis
+
+`panorama.vitalisarquitetura.com` mostra a tela de entrar com a marca da Vitalis e, depois da senha, leva a pessoa para `panorama.basaltolabs.com`, já com a sessão aberta e no ambiente da Vitalis. Quem já entrou no sistema vai direto. É o mesmo projeto `basalto-sistema`, com os dois endereços em Custom domains; os endereços estão em `sistema` e `entradas`, em `app/nucleo/config.js`.
+
+A sessão atravessa cifrada, com uma chave que só a aba da pessoa tem e que vale uma vez (`app/nucleo/passagem.js`). Na entrada não fica sessão guardada. A troca de senha e a confirmação de conta voltam sempre para o endereço do sistema, então o Supabase não precisa conhecer o da Vitalis.
 
 ### Porta do cliente nos dois domínios
 
