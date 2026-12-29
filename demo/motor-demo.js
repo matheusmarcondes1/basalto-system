@@ -12,7 +12,7 @@ window.MOTOR_DEMO = async () => {
   document.querySelector('#fora').innerHTML = `<div class="demo-carga"><img src="marca/basalto/logo-horizontal-fundo-claro.svg" class="logo-c" alt="Basalto Labs"><img src="marca/basalto/logo-horizontal-fundo-escuro.svg" class="logo-e" alt=""><p role="status">Montando a demonstração com dados inventados. Leva alguns segundos.</p><div class="n-prog"><i style="--p:4%"></i></div></div>`;
   const passo = p => { const i = document.querySelector('.demo-carga i'); if (i) i.style.setProperty('--p', p + '%'); return new Promise(r => setTimeout(r)); };
   const [{ PGlite }, sql] = await Promise.all([import(new URL('pglite/index.js', document.baseURI).href), carregarSql()]);
-  await passo(20); const db = await PGlite.create(); await passo(45);
+  await passo(20); const db = await PGlite.create({ fsBundle:await arquivosDoBanco() }); await passo(45);
   for (let i = 0; i < sql.length; i++) { await db.exec(sql[i]); await passo(45 + Math.round(50 * (i + 1) / sql.length)); }
   /* cada chamada é uma transação com o papel e o token da pessoa, como no Supabase */
   let eu = 1; const uid = n => '00000000-0000-4000-8000-00000000000' + n;
@@ -45,4 +45,10 @@ if (window.claude?.use) {
   };
 }
 /* as migrações viajam num arquivo de script, porque a página publicada não faz fetch */
-const carregarSql = () => new Promise((ok, erro) => { const s = document.createElement('script'); s.src = 'demo/banco.js'; s.onload = () => ok(window.BANCO_DEMO); s.onerror = () => erro(new Error('O banco da demonstração não carregou.')); document.head.append(s); });
+const trazer = (arq, nome) => new Promise((ok, erro) => { const s = document.createElement('script'); s.src = 'demo/' + arq; s.onload = () => ok(window[nome]); s.onerror = () => erro(new Error('O banco da demonstração não carregou.')); document.head.append(s); });
+const carregarSql = () => trazer('banco.js', 'BANCO_DEMO');
+/* os arquivos do Postgres vão comprimidos num script: nem todo servidor entrega um .data */
+async function arquivosDoBanco() {
+  const b = Uint8Array.from(atob(await trazer('arquivos.js', 'ARQUIVOS_DEMO')), c => c.charCodeAt(0)); window.ARQUIVOS_DEMO = null;
+  return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+}

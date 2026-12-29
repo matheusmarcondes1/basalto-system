@@ -2,6 +2,7 @@
 // Uso: node scripts/montar-demo.mjs   (precisa de "npm ci" em testes/)
 import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { copiarCliente } from './montar.mjs';
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), p = (...x) => path.join(raiz, ...x), alvo = p('dist/demo');
@@ -13,6 +14,7 @@ const levar = new Set(['index.js']), ver = f => { for (const m of readFileSync(p
 for (const f of [...levar, ...readdirSync(pg).filter(f => /^(pglite|initdb)\.(wasm|data|js)$/.test(f))]) writeFileSync(path.join(alvo, 'pglite', f), f.endsWith('.js') ? readFileSync(path.join(pg, f), 'utf8').replace(/\n\/\/# sourceMappingURL=.*$/m, '') : readFileSync(path.join(pg, f)));
 const sql = [p('testes/preludio.sql'), ...readdirSync(p('db')).filter(f => /^\d{4}_.*\.sql$/.test(f)).sort().map(f => p('db', f)), p('db/sementes/demo.sql')].map(f => readFileSync(f, 'utf8'));
 mkdirSync(path.join(alvo, 'demo')); writeFileSync(path.join(alvo, 'demo/banco.js'), 'window.BANCO_DEMO=' + JSON.stringify(sql).replace(/<\//g, '<\\/') + ';');
+writeFileSync(path.join(alvo, 'demo/arquivos.js'), `window.ARQUIVOS_DEMO="${gzipSync(readFileSync(path.join(pg, 'pglite.data')), { level:9 }).toString('base64')}";`); rmSync(path.join(alvo, 'pglite/pglite.data'));
 cpSync(p('demo/motor-demo.js'), path.join(alvo, 'demo/motor-demo.js'));
 let h = readFileSync(path.join(alvo, 'index.html'), 'utf8');
 h = h.replace(/<script src="vendor\/supabase[^>]*><\/script>\n?/, '').replace('<script src="nucleo/api.js">', '<script src="demo/motor-demo.js"></script>\n<script src="nucleo/api.js">')

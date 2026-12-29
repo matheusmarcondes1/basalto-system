@@ -34,7 +34,12 @@ Daí em diante, os convites saem de **Administração › Convidar**. Criar cont
 node scripts/montar.mjs
 ```
 
-`dist/sistema` e `dist/cliente` são dois sites estáticos. Os cabeçalhos de segurança estão no arquivo `_headers` de cada um.
+| Pasta | Endereço |
+|---|---|
+| `dist/sistema` | `sistema.basaltolabs.com` |
+| `dist/cliente` | `cliente.basaltolabs.com` |
+
+São dois sites estáticos. Os cabeçalhos de segurança estão no arquivo `_headers` de cada um.
 
 Ao mudar de endereço ou de banco, confira três lugares: `app/nucleo/config.js` (`url`, `chave`, `cliente`), `connect-src` nos dois `_headers` e, no Supabase, **Authentication › URL Configuration** (sem isso o link de "Esqueci a senha" não volta para o sistema).
 

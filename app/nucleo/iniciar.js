@@ -4,7 +4,7 @@
    o sistema. O cliente não entra por aqui: a porta dele é outra (cliente/).
    ============================================================ */
 async function iniciar() {
-  try { await API.iniciar(); } catch (e) { console.error(e); return semCasca(UI.vazio({ titulo:'O sistema não carregou', texto:e.message + ' Recarregue a página.' })); }
+  try { await API.iniciar(); } catch (e) { console.error(e); return semCasca(UI.vazio({ titulo:'O sistema não carregou', texto:(e?.message || 'Uma parte não chegou.') + ' Recarregue a página.' })); }
   if (API.motor.aoMudar) API.motor.aoMudar(ev => { if (ev === 'PASSWORD_RECOVERY') telaSenha(); if (ev === 'SIGNED_OUT' && S.sessao) location.reload(); });
   if (/type=recovery/.test(location.hash)) return telaSenha();
   if (!(await API.motor.sessao())) return telaEntrar();
