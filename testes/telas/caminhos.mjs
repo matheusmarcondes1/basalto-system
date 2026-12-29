@@ -1,5 +1,5 @@
 // Caminhos inteiros, do jeito que a pessoa faz. Cada um abre o seu navegador e o seu banco.
-// uso: node telas/caminhos.mjs [dinheiro|convite|parecer|versao|proposta|briefing]
+// uso: node telas/caminhos.mjs [dinheiro|convite|parecer|versao|proposta|briefing|orgao]
 import assert from 'node:assert/strict'; import { writeFile, mkdir } from 'node:fs/promises'; import path from 'node:path'; import { abrir, servidor, raiz } from './apoio.mjs';
 const PDFS = path.join(raiz, 'dist/pdf-teste'), folha = 'dialog[open]:not(#paleta)';
 const preencher = async (p, v) => { for (const [k, x] of Object.entries(v)) { const c = p.locator(`${folha} #f-${k}`); if (typeof x === 'boolean') await c.setChecked(x); else if (await c.evaluate(e => e.tagName) === 'SELECT') await c.selectOption(x); else await c.fill(x); } };
@@ -7,6 +7,14 @@ const salvar = async p => { await p.click(`${folha} #f-ok`); await p.waitForFunc
 const texto = (p, s = '#main') => p.locator(s).innerText();
 const baixar = async (p, clique, nome) => { const [d] = await Promise.all([p.waitForEvent('download', { timeout:20000 }), clique()]); await mkdir(PDFS, { recursive:true }); const f = path.join(PDFS, nome); await d.saveAs(f); return f; };
 const CAMINHOS = {
+  // o que se cadastra aparece nos formulários na hora, sem recarregar a página
+  async orgao({ p, ir }) {
+    await ir('#/vitalis/projetos'); await p.click('#main >> text=Novo projeto'); await p.waitForSelector(folha); assert.doesNotMatch(await texto(p, `${folha} #f-orgao_id`), /Prefeitura de Teste/); await p.keyboard.press('Escape');
+    await ir('#/vitalis/conhecimento/orgaos'); await p.click('text=Novo órgão'); await preencher(p, { nome:'Prefeitura de Teste', municipio:'Cidade de Teste' }); await p.click(`${folha} #f-ok`); await p.waitForFunction(() => document.querySelector('#f-tipo-er')?.textContent); await preencher(p, { tipo:'prefeitura' }); await salvar(p); await p.waitForSelector('#main >> text=Prefeitura de Teste');
+    await ir('#/vitalis/projetos'); await p.click('#main >> text=Novo projeto'); await p.waitForSelector(folha); assert.match(await texto(p, `${folha} #f-orgao_id`), /Prefeitura de Teste/, 'novo projeto'); await p.keyboard.press('Escape');
+    await ir('#/vitalis/comercial'); await p.click('#main >> text=/Novo contato/'); await p.waitForSelector(folha); assert.match(await texto(p, `${folha} #f-orgao_id`), /Prefeitura de Teste/, 'novo contato'); await p.keyboard.press('Escape');
+    await ir('#/vitalis/admin/empresa'); await p.click('text=Mudar'); await preencher(p, { razao_social:'Razão Nova de Teste' }); await salvar(p); assert.equal(await p.evaluate(() => S.emp.razao_social), 'Razão Nova de Teste', 'os documentos usam o dado novo');
+  },
   async dinheiro({ p, ir }) {
     await ir('#/vitalis/financeiro/centros'); await p.click('text=Novo centro'); await preencher(p, { nome:'Obras', codigo:'OBRAS' }); await salvar(p); await p.waitForSelector('#main >> text=Obras');
     await ir('#/basalto/financeiro/pagar'); await p.click('text=Lançar'); await p.waitForSelector(folha); await preencher(p, { descricao:'Placa de obra', valor:'350,00', categoria:'ferramenta' }); await p.selectOption(`${folha} #f-centro_id`, { label:'Obras' }); await salvar(p); await p.waitForSelector('#main >> text=Placa de obra');

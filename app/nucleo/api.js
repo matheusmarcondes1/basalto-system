@@ -34,8 +34,19 @@ async function api(acao, dados = {}, empresa = S.emp?.chave ?? null) {
   let r; try { r = await API.motor.chamar(acao, empresa, dados); }
   catch (e) { console.error(acao, e); throw new Recusa({ status:'rede', mensagem:navigator.onLine === false ? 'Você está sem internet. Nada foi perdido: tente de novo quando voltar.' : 'O banco não respondeu. Tente de novo em instantes.' }); }
   if (r?.status !== 'ok') { if (r?.status === 'sem_sessao') setTimeout(() => location.reload(), 1500); throw new Recusa(r || {}); }
+  if (NA_SESSAO.includes(acao)) await renovarSessao();
   return r;
 }
+/* a sessão leva as listas que os formulários usam (órgãos, pessoas, dados da empresa, papéis).
+   Quem grava uma delas renova a sessão na hora; quem volta à aba depois de um tempo, também. */
+const NA_SESSAO = ['orgao_salvar', 'empresa_salvar', 'fiscal_salvar', 'acesso_mudar', 'parceiro_salvar'];
+let lidaEm = Date.now();
+async function renovarSessao() {
+  let r; try { r = await API.motor.chamar('sessao', null, {}); } catch (e) { return; }
+  if (r?.status !== 'ok' || !S.sessao) return; lidaEm = Date.now(); S.sessao = r; S.eu = r.eu;
+  if (S.emp) { const e = r.empresas.find(x => x.chave === S.emp.chave); if (e) S.emp = e; else location.reload(); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.emp && Date.now() - lidaEm > 5 * 60e3) renovarSessao(); });
 /* fazer: chama, avisa e redesenha a tela. Devolve a resposta, ou null se o banco recusou. */
 async function fazer(acao, dados, { ok, el, ficar, depois } = {}) {
   return NRO.ocupado(el, async () => {
