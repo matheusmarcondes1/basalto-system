@@ -63,8 +63,8 @@ FAZ.liberarOpp = id => folhaDe({ titulo:'Registrar a liberação', subtitulo:'S�
 FAZ.criarProposta = (id, el) => fazer('proposta_criar', { oportunidade_id:id }, { el, ficar:true, depois:r => { location.hash = L('propostas/' + r.numero); } });
 FAZ.linkBriefing = (id, el) => fazer('briefing_link', { oportunidade_id:id, contato:S.opp.contatos[0]?.telefone || S.opp.contatos[0]?.email }, { el, depois:r => mostrarLink(r.codigo, 'Briefing', `Oi${S.opp.contatos[0] ? ', ' + S.opp.contatos[0].nome.split(' ')[0] : ''}! Para eu preparar a proposta, preciso de algumas respostas. Leva uns dez minutos e dá para parar e voltar depois: `) });
 FAZ.revogarLink = (id, el) => fazer('link_revogar', { id }, { el, ok:'Link cancelado. Quem abrir verá que ele não vale mais.' });
-/* o cliente abre em outro aplicativo, com endereço próprio (cliente/) */
-const enderecoPublico = codigo => `${CONFIG.cliente}#${codigo}`;
+/* o cliente abre em outro aplicativo, no endereço da empresa que manda o link (cliente/) */
+const enderecoPublico = codigo => `${CONFIG.cliente[S.emp.chave]}#${codigo}`;
 /* o código do link só aparece uma vez: o banco guarda apenas o resumo dele. "conta": abrir vale como leitura do cliente */
 function mostrarLink(codigo, titulo, texto, { conta } = {}) {
   const url = enderecoPublico(codigo), fone = S.opp?.contatos?.[0]?.telefone;

@@ -9,12 +9,14 @@ const PORTA = window.PORTA_DEMO || (async (acao, codigo, dados) => {
   const r = await fetch(`${CONFIG.url}/rest/v1/rpc/basalto_publico`, { method:'POST', headers:{ 'Content-Type':'application/json', apikey:CONFIG.chave }, body:JSON.stringify({ p_acao:acao, p_codigo:codigo, p_dados:dados }) });
   if (!r.ok) throw new Error('O banco respondeu ' + r.status); return r.json();
 });
+/* sem link válido não se sabe de quem é a proposta: a marca sai do endereço */
+const MARCA_DO_ENDERECO = /vitalis/.test(location.hostname) ? 'vitalis' : 'basalto';
 const PAGINA = {
   codigo:null, d:null,
   async chamar(acao, dados = {}) { let r; try { r = await PORTA(acao, this.codigo, dados); } catch (e) { console.error(e); throw new Error('Não foi possível falar com o sistema. Confira a internet e tente de novo.'); } if (r.status === 'recusado') { const e = new Error(r.mensagem); e.campo = r.campo; throw e; } return r; },
   async abrir(codigo) {
     this.codigo = codigo; const d = this.d = codigo ? await this.chamar('abrir') : { status:'invalido' };
-    if (d.status !== 'ok') { vestir('basalto'); return this.moldura('basalto', 'Este link não vale mais', UI.secao({ corpoHtml:UI.vazio({ texto:d.status === 'vencido' ? 'Ele venceu ou foi trocado por um mais novo. Peça outro a quem mandou.' : 'Confira se o endereço está completo. Se veio por mensagem, toque nele de novo.' }) })); }
+    if (d.status !== 'ok') { vestir(MARCA_DO_ENDERECO); return this.moldura(MARCA_DO_ENDERECO, 'Este link não vale mais', UI.secao({ corpoHtml:UI.vazio({ texto:d.status === 'vencido' ? 'Ele venceu ou foi trocado por um mais novo. Peça outro a quem mandou.' : 'Confira se o endereço está completo. Se veio por mensagem, toque nele de novo.' }) })); }
     vestir(d.empresa.chave); document.title = `${d.titulo} | ${d.empresa.nome}`; d.tipo === 'briefing' ? this.briefing() : this.proposta();
   },
   moldura(marca, titulo, corpo, guia) {
@@ -43,5 +45,5 @@ const PAGINA = {
 FAZ.passoBriefing = p => PAGINA.briefing(p); FAZ.reverBriefing = () => { PAGINA.rever = true; PAGINA.briefing(0); };
 FAZ.pdfCliente = (_, el) => NRO.ocupado(el, async () => { try { const r = await PAGINA.chamar('pdf'); abrirPdf(r.base64, r.nome); } catch (e) { NRO.recado(e.message, { erro:true }); } });
 FAZ.tema = (_, el) => { mudarTema(temaAtual() === 'escuro' ? 'claro' : 'escuro'); const e = temaAtual() === 'escuro', n = `Mudar para o tema ${e ? 'claro' : 'escuro'}`; el.innerHTML = ic(e ? 'sol' : 'lua'); el.setAttribute('aria-label', n); el.dataset.dica = n; };
-const abrirPagina = () => PAGINA.abrir(location.hash.replace(/^#\/?/, '')).catch(e => { console.error(e); PAGINA.d = {}; PAGINA.moldura('basalto', 'A página não abriu', UI.secao({ corpoHtml:UI.vazio({ texto:e.message, acaoHtml:bt('Tentar de novo', 'deNovo', undefined, 'solid') }) })); });
+const abrirPagina = () => PAGINA.abrir(location.hash.replace(/^#\/?/, '')).catch(e => { console.error(e); PAGINA.d = {}; vestir(MARCA_DO_ENDERECO); PAGINA.moldura(MARCA_DO_ENDERECO, 'A página não abriu', UI.secao({ corpoHtml:UI.vazio({ texto:e.message, acaoHtml:bt('Tentar de novo', 'deNovo', undefined, 'solid') }) })); });
 FAZ.deNovo = abrirPagina; addEventListener('hashchange', abrirPagina); abrirPagina();

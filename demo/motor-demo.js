@@ -4,7 +4,7 @@
    migrações e a mesma porta. Nada sai do computador, e recarregar a página
    volta ao começo. Só entra na cópia montada por scripts/montar-demo.mjs.
    ============================================================ */
-CONFIG.ambiente = 'demonstração'; CONFIG.cliente = new URL('cliente/index.html', document.baseURI).href;
+CONFIG.ambiente = 'demonstração'; const PORTA_LOCAL = new URL('cliente/index.html', document.baseURI).href; CONFIG.cliente = { basalto:PORTA_LOCAL, vitalis:PORTA_LOCAL };
 window.MOTOR_DEMO = async () => {
   const PESSOAS = [
     { id:1, nome:'Marina Duarte', papel:'Sócia, vê os dois ambientes' }, { id:2, nome:'Lia Campos', papel:'Operação na Vitalis, sem financeiro' },
@@ -34,7 +34,7 @@ function abrirPorta(url) {
   d.innerHTML = '<div class="demo-porta-topo"><span>Assim o cliente vê, em outro endereço e sem conta.</span><button type="button" class="btn mini">Fechar</button></div><iframe title="Página do cliente"></iframe>';
   d.querySelector('iframe').src = url; d.querySelector('button').onclick = () => d.close(); d.onclose = () => { d.remove(); if (typeof atualizar === 'function') atualizar(); }; document.body.append(d); d.showModal();
 }
-document.addEventListener('click', e => { const a = e.target.closest?.('a[href]'); if (a && a.href.startsWith(CONFIG.cliente) && !e.ctrlKey && !e.metaKey && e.button === 0) { e.preventDefault(); abrirPorta(a.href); } });
+document.addEventListener('click', e => { const a = e.target.closest?.('a[href]'); if (a && a.href.startsWith(PORTA_LOCAL) && !e.ctrlKey && !e.metaKey && e.button === 0) { e.preventDefault(); abrirPorta(a.href); } });
 /* publicada como artefato, a página só entrega arquivo pelo recurso de download */
 if (window.claude?.use) {
   const arquivos = new Map(), criar = URL.createObjectURL.bind(URL), clicar = HTMLAnchorElement.prototype.click, pronto = window.claude.use('downloads').catch(() => null);

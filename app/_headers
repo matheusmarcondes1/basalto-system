@@ -6,7 +6,7 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Strict-Transport-Security: max-age=31536000
   X-Robots-Tag: noindex, nofollow
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-transform
 
 /ui/fontes/*
   ! Cache-Control

@@ -32,7 +32,7 @@ async function novoDoc(chave, { titulo, codigo }) {
 }
 const base64Do = d => d.output('datauristring').split('base64,')[1];
 const parcelaTxt = p => { const n = p.nome || GATILHO[p.gatilho] || ''; return `${p.percentual}% ${n[0]?.toLowerCase() || ''}${n.slice(1)}`; };
-const peDaCasa = () => { const e = S.emp, x = e.dados || {}; return [e.razao_social || e.nome, e.documento ? 'CNPJ ' + fmtDoc(e.documento) : '', x.email, MARCAS[e.chave].site].filter(Boolean).join('  ·  '); };
+const peDaCasa = (e = S.emp) => { const x = e.dados || {}; return [e.razao_social || e.nome, e.documento ? 'CNPJ ' + fmtDoc(e.documento) : '', x.email, MARCAS[e.chave].site].filter(Boolean).join('  ·  '); };
 
 /* ---------- a proposta, na ordem que o cliente já conhece ---------- */
 async function pdfProposta(p) {
@@ -87,3 +87,20 @@ async function pdfRecibo(l) {
   D.titulo('Recibo', fmtRS(l.valor)); D.texto(`Recebemos de ${l.cliente || 'cliente'} a quantia de ${fmtRS(l.valor)}, referente a ${l.descricao}${l.projeto_nome ? ` (${l.projeto_nome})` : ''}, paga em ${fmtD(l.pago_em)}.`); D.texto('Este recibo não substitui a nota fiscal de serviço.', { fraco:true });
   D.assinaturas([[S.emp.razao_social || MARCAS[S.emp.chave].nome, S.emp.documento ? 'CNPJ ' + fmtDoc(S.emp.documento) : '']]); return D.fechar(peDaCasa());
 }
+
+/* ---------- o demonstrativo de pagamento ---------- */
+const NOME_BASE = { prolabore:'Pró-labore', clt:'Salário', aprendiz:'Salário', estagio:'Bolsa de estágio', autonomo:'Serviços prestados', pj:'Serviços, contra nota fiscal' }, NOME_FOLHA = { mensal:'Mensal', decimo:'13º salário', ferias:'Férias', rescisao:'Rescisão' };
+const mesFolha = v => { const t = new Date(v.slice(0, 7) + '-15T12:00:00').toLocaleDateString('pt-BR', { month:'long', year:'numeric' }); return t[0].toUpperCase() + t.slice(1); };
+/* as linhas de um pagamento, na ordem do papel: o que soma, depois o que desconta */
+const linhasPagamento = i => i.origem === 'contadora' ? [[i.tipo === 'mensal' ? NOME_BASE[i.vinculo] : NOME_FOLHA[i.tipo], +i.bruto], ['INSS', -i.inss], ['Imposto de renda', -i.irrf], ['Outros descontos', -i.outros]].filter(x => x[1])
+  : [[NOME_BASE[i.vinculo], +i.base], ...i.extras.filter(x => x.tipo === 'provento').map(x => [x.nome, +x.valor]), ['INSS', -i.inss], ['Imposto de renda', -i.irrf], ...i.extras.filter(x => x.tipo === 'desconto').map(x => [x.nome, -x.valor])].filter(x => x[1]);
+async function pdfDemonstrativo(i) {
+  const e = S.sessao.empresas.find(x => x.chave === i.empresa) || { chave:i.empresa, nome:MARCAS[i.empresa].nome }, D = await novoDoc(i.empresa, { titulo:`Demonstrativo ${mesFolha(i.competencia)}`, codigo:`${NOME_FOLHA[i.tipo]} ${i.competencia.slice(5, 7)}/${i.competencia.slice(0, 4)}` });
+  D.titulo('Demonstrativo de pagamento', `${mesFolha(i.competencia)}${i.tipo === 'mensal' ? '' : ', ' + NOME_FOLHA[i.tipo].toLowerCase()}`);
+  D.pares([['Nome', i.nome], ['CPF', fmtDoc(i.documento)], ['Empresa da pessoa', [i.razao_social, fmtDoc(i.documento_pj)].filter(Boolean).join(', ')], ['Função', i.cargo], ['Vínculo', i.vinculo_nome], ['Quem paga', [e.razao_social || e.nome, e.documento && 'CNPJ ' + fmtDoc(e.documento)].filter(Boolean).join(', ')], ['Pagamento', i.pago_em ? 'pago em ' + fmtD(i.pago_em) : 'até ' + fmtD(i.pagar_em)]]);
+  D.valores(linhasPagamento(i).map(([n, v]) => [n, v < 0 ? '- ' + fmtRS(-v) : fmtRS(v)]), ['Líquido', fmtRS(i.liquido)]);
+  if (+i.fgts) D.texto(`FGTS do mês, depositado pela empresa e fora do líquido: ${fmtRS(i.fgts)}.`, { fraco:true });
+  if (i.detalhe?.irrf) D.texto(`Base do imposto de renda: ${fmtRS(i.detalhe.irrf.base)}.${+i.detalhe.irrf.reducao ? ` Redução da Lei 15.270/2025: ${fmtRS(i.detalhe.irrf.reducao)}.` : ''}`, { fraco:true });
+  if (i.nota) D.texto(i.nota); return D.fechar(peDaCasa(e));
+}
+FAZ.pdfPagamento = (i, el) => NRO.ocupado(el, async () => { try { abrirPdf(base64Do(await pdfDemonstrativo(i)), `demonstrativo_${i.competencia.slice(0, 7)}_${i.nome.toLowerCase().normalize('NFD').replace(/[^a-z]+/g, '-')}.pdf`); } catch (e) { console.error(e); NRO.recado(e.message, { erro:true }); } });

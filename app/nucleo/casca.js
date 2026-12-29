@@ -12,17 +12,17 @@ const MENU = {
     ['', [['', 'Início', 'inicio', 'inicio'], ['caixa', 'Caixa', 'caixa', 'caixa'], ['trabalhos', 'Meus trabalhos', 'tarefa', 'meus_trabalhos'], ['atividades', 'Atividades', 'atividades', 'atividades'], ['agenda', 'Agenda', 'agenda', 'agenda']]],
     ['Clientes', [['comercial', 'Comercial', 'etiqueta', 'comercial'], ['clientes', 'Clientes', 'pessoas', 'clientes'], ['mensagens', 'Mensagens', 'email', 'mensagens']]],
     ['Produção', [['projetos', 'Projetos', 'projetos', 'projetos'], ['processos', 'Processos', 'carimbo', 'processos'], ['parceiros', 'Parceiros', 'pessoa', 'parceiros'], ['horas', 'Horas', 'relogio', 'horas']]],
-    ['Gestão', [['financeiro', 'Financeiro', 'dinheiro', 'financeiro'], ['indicadores', 'Indicadores', 'grafico', 'indicadores'], ['conhecimento', 'Conhecimento', 'livro', 'conhecimento'], ['admin', 'Administração', 'ajustes', 'admin']]]
+    ['Gestão', [['financeiro', 'Financeiro', 'dinheiro', 'financeiro'], ['equipe', 'Equipe', 'cracha', 'equipe'], ['folha', 'Folha', 'relatorio', 'folha'], ['indicadores', 'Indicadores', 'grafico', 'indicadores'], ['conhecimento', 'Conhecimento', 'livro', 'conhecimento'], ['admin', 'Administração', 'ajustes', 'admin']]]
   ],
   basalto:[
     ['', [['', 'Início', 'inicio', 'inicio'], ['caixa', 'Caixa', 'caixa', 'caixa'], ['trabalhos', 'Meus trabalhos', 'tarefa', 'meus_trabalhos'], ['atividades', 'Atividades', 'atividades', 'atividades'], ['agenda', 'Agenda', 'agenda', 'agenda']]],
     ['Clientes', [['comercial', 'Comercial', 'etiqueta', 'comercial'], ['clientes', 'Clientes', 'pessoas', 'clientes'], ['mensagens', 'Mensagens', 'email', 'mensagens']]],
     ['Produção', [['projetos', 'Projetos', 'projetos', 'projetos'], ['entregas', 'Entregas', 'ramo', 'entregas'], ['chamados', 'Chamados', 'megafone', 'chamados'], ['parceiros', 'Parceiros', 'pessoa', 'parceiros'], ['horas', 'Horas', 'relogio', 'horas']]],
-    ['Gestão', [['financeiro', 'Financeiro', 'dinheiro', 'financeiro'], ['indicadores', 'Indicadores', 'grafico', 'indicadores'], ['conhecimento', 'Conhecimento', 'livro', 'conhecimento'], ['admin', 'Administração', 'ajustes', 'admin']]]
+    ['Gestão', [['financeiro', 'Financeiro', 'dinheiro', 'financeiro'], ['equipe', 'Equipe', 'cracha', 'equipe'], ['folha', 'Folha', 'relatorio', 'folha'], ['indicadores', 'Indicadores', 'grafico', 'indicadores'], ['conhecimento', 'Conhecimento', 'livro', 'conhecimento'], ['admin', 'Administração', 'ajustes', 'admin']]]
   ]
 };
 /* rota → arquivo da tela. "propostas" mora com o comercial. */
-const MODULOS = { '':'inicio', caixa:'caixa', trabalhos:'parceiros', atividades:'atividades', agenda:'agenda', comercial:'comercial', propostas:'propostas', clientes:'clientes', mensagens:'mensagens', projetos:'projetos', processos:'processos', conferencias:'processos', entregas:'entregas', chamados:'entregas', parceiros:'parceiros', horas:'horas', financeiro:'financeiro', indicadores:'indicadores', conhecimento:'conhecimento', admin:'admin', sobre:'inicio' };
+const MODULOS = { '':'inicio', caixa:'caixa', trabalhos:'parceiros', atividades:'atividades', agenda:'agenda', comercial:'comercial', propostas:'propostas', clientes:'clientes', mensagens:'mensagens', projetos:'projetos', processos:'processos', conferencias:'processos', entregas:'entregas', chamados:'entregas', parceiros:'parceiros', horas:'horas', financeiro:'financeiro', equipe:'equipe', folha:'folha', indicadores:'indicadores', conhecimento:'conhecimento', admin:'admin', sobre:'inicio' };
 const PAI = { propostas:'comercial', conferencias:'projetos' };
 
 /* ---------- trilho e gaveta ---------- */

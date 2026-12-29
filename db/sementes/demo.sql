@@ -11,7 +11,7 @@ create or replace function demo.avancar(p_dias integer) returns void language pl
 declare t record; v_set text;
 begin
   for t in select c.oid, c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'basalto' and c.relkind = 'r'
-      and c.relname not in ('feriados','normas','checklist_itens','dominios','automacoes','modelos_mensagem','modelos_atividade','blocos_proposta','tipologias','api_acoes','contadores','empresas','orgaos','link_tentativas') loop
+      and c.relname not in ('feriados','normas','checklist_itens','dominios','automacoes','modelos_mensagem','modelos_atividade','blocos_proposta','tipologias','api_acoes','contadores','empresas','orgaos','link_tentativas','referencias','vinculos') loop
     select string_agg(format('%I = %I - %s', a.attname, a.attname, case when a.atttypid = 'date'::regtype then p_dias::text else format('interval ''%s days''', p_dias) end), ', ') into v_set
       from pg_attribute a where a.attrelid = t.oid and a.attnum > 0 and not a.attisdropped and a.attgenerated = '' and a.atttypid in ('date'::regtype, 'timestamptz'::regtype) and not (t.relname = 'papeis' and a.attname = 'vence_em');
     if v_set is not null then
@@ -61,7 +61,7 @@ begin
 end $$;
 
 do $roteiro$
-declare v text := 'vitalis'; b text := 'basalto'; c uuid; u uuid; o uuid; q uuid; p text; x uuid; j jsonb; org1 uuid; org2 uuid; org3 uuid; orgi uuid; k1 uuid; k2 uuid; kb uuid; r record;
+declare f uuid; v text := 'vitalis'; b text := 'basalto'; c uuid; u uuid; o uuid; q uuid; p text; x uuid; j jsonb; org1 uuid; org2 uuid; org3 uuid; orgi uuid; k1 uuid; k2 uuid; kb uuid; r record;
   ipe text; vereda text; rota text; alvo text; bento text; coop text; escola text; trilho text; proc uuid; ver uuid; cic uuid; z uuid;
 begin
   -- ---------- pessoas ----------
@@ -238,6 +238,27 @@ begin
   perform demo.api('marina', v, 'mensagem_preparar', jsonb_build_object('projeto', rota, 'modelo', 'documentos_pendentes'));
   perform demo.api('marina', v, 'conferencia_abrir', jsonb_build_object('projeto', vereda, 'momento', 'desenho'));
   perform demo.api('lia', v, 'documento_estado', jsonb_build_object('projeto', vereda, 'id', d.id, 'estado', 'conferencia')) from basalto.projeto_documentos d join basalto.projetos pr on pr.id = d.projeto_id where pr.codigo = vereda and d.folha = 'A01';
+  -- ========== equipe e folha: dois meses fechados e pagos, um aberto (a tabela oficial cadastrada vai até 12/2026) ==========
+  for r in select * from (values
+      ('marina', v, '{"nome":"Marina Duarte","cargo":"Sócia, arquitetura","conselho":"CAU A00000-0","vinculo":"prolabore","remuneracao":5200,"atua_em":["vitalis","basalto"],"registro":1,"email":"marina@exemplo.invalid"}'::jsonb, 980),
+      ('marina', v, '{"nome":"Lia Campos","cargo":"Projetista","vinculo":"clt","remuneracao":3900,"carga_semanal":40,"atua_em":["vitalis"],"registro":2,"email":"lia@exemplo.invalid"}', 662),
+      ('marina', v, '{"nome":"Téo Barros","cargo":"Auxiliar administrativo","vinculo":"clt","remuneracao":2350,"dependentes":1,"carga_semanal":44,"atua_em":["vitalis","basalto"],"email":"teo@exemplo.invalid"}', 210),
+      ('marina', b, '{"nome":"Davi Moura","cargo":"Desenvolvimento","vinculo":"pj","remuneracao":8200,"razao_social":"DM Software","atua_em":["basalto"],"registro":3,"email":"davi@exemplo.invalid"}', 430),
+      ('marina', b, '{"nome":"Íris Falcão","cargo":"Estágio em interface","vinculo":"estagio","remuneracao":1350,"carga_semanal":30,"atua_em":["basalto"],"email":"iris@exemplo.invalid"}', 160)) z(quem, emp, dados, dias) loop
+    perform demo.api(r.quem, r.emp, 'colaborador_salvar', r.dados || jsonb_build_object('admissao', basalto.hoje() - r.dias));
+  end loop;
+  for r in select c.id, c.nome from basalto.colaboradores c loop
+    if r.nome = 'Téo Barros' then perform demo.api('marina', v, 'colaborador_documento', jsonb_build_object('colaborador_id', r.id, 'nome', 'Exame periódico', 'vence_em', basalto.hoje() + 18)); end if;
+    if r.nome = 'Davi Moura' then perform demo.api('marina', b, 'colaborador_documento', jsonb_build_object('colaborador_id', r.id, 'nome', 'Contrato de prestação de serviços', 'emitido_em', basalto.hoje() - 430, 'vence_em', basalto.hoje() + 140)); end if;
+  end loop;
+  for r in select e emp, (least(date_trunc('month', basalto.hoje())::date, '2026-12-01'::date) - make_interval(months => n))::date mes, n from unnest(array[2,1,0]) n, unnest(array[v,b]) e order by n desc, e loop
+    f := (demo.api('marina', r.emp, 'folha_abrir', jsonb_build_object('competencia', to_char(r.mes, 'YYYY-MM'))) ->> 'id')::uuid; continue when r.n = 0;
+    if r.emp = v and r.n = 1 then perform demo.api('marina', v, 'folha_item_salvar', jsonb_build_object('id', i.id, 'base', i.base, 'extras', '[{"nome":"Hora extra","tipo":"provento","valor":186.40,"incide":true},{"nome":"Vale-transporte","tipo":"desconto","valor":141,"incide":false}]'::jsonb)) from basalto.folha_itens i join basalto.colaboradores c on c.id = i.colaborador_id where i.folha_id = f and c.nome = 'Téo Barros'; end if;
+    perform demo.api('marina', r.emp, 'folha_item_salvar', jsonb_build_object('id', i.id, 'base', i.base)) from basalto.folha_itens i where i.folha_id = f and i.aviso is not null;
+    perform demo.api('marina', r.emp, 'folha_mover', jsonb_build_object('id', f, 'estado', 'fechada'));
+    perform demo.api('marina', r.emp, 'lancamento_baixar', jsonb_build_object('id', l.id, 'pago_em', least(l.vence_em, basalto.hoje()))) from basalto.lancamentos l where l.folha_id = f and l.situacao = 'a_vencer';
+  end loop;
+  perform demo.api('lia', v, 'ausencia_salvar', jsonb_build_object('tipo', 'ferias', 'inicio', basalto.hoje() + 38, 'fim', basalto.hoje() + 52, 'nota', 'Quinze dias; o resto combino depois'));
   -- uma automação que fala com fora, ligada para mostrar que ela só prepara
   perform demo.api('marina', v, 'automacao_salvar', '{"chave":"A-02","ligada":true}'); perform demo.api('marina', v, 'automacao_salvar', '{"chave":"A-11","ligada":true}'); perform demo.api('marina', v, 'automacao_salvar', '{"chave":"A-17","ligada":true}');
   perform basalto.rotina_diaria();

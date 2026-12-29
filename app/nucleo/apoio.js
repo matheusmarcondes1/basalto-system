@@ -65,6 +65,9 @@ const ESTADOS = {
   chamado:{ novo:['aberto', 'Novo'], em_andamento:['andamento2', 'Em andamento'], aguarda_cliente:['espera', 'Aguarda cliente'], resolvido:['aprovado', 'Resolvido'], fechado:['cancelado', 'Fechado'] },
   lancamento:{ previsto:['rascunho', 'Aguarda marco'], a_vencer:['espera', 'A vencer'], vencido:['vencido', 'Vencido'], pago:['aprovado', 'Pago'], cancelado:['cancelado', 'Cancelado'], estornado:['cancelado', 'Estornado'] },
   nota:{ rascunho:['rascunho', 'Para aprovar'], aprovada:['andamento2', 'Aprovada, falta emitir'], emitida:['aprovado', 'Emitida'], rejeitada:['recusado', 'Rejeitada'], cancelada:['cancelado', 'Cancelada'], substituida:['cancelado', 'Substituída'] },
+  colaborador:{ ativo:['aprovado', 'Ativo'], afastado:['espera', 'Afastado'], desligado:['cancelado', 'Saiu'] },
+  ausencia:{ pedida:['espera', 'Espera resposta'], aprovada:['aprovado', 'Aprovada'], recusada:['recusado', 'Recusada'], cancelada:['cancelado', 'Cancelada'] },
+  folha:{ aberta:['andamento2', 'Aberta'], fechada:['aprovado', 'Fechada'] },
   parceria:{ convidado:['espera', 'Convidado'], em_andamento:['andamento2', 'Em andamento'], entregue:['aprovado', 'Entregue'], encerrado:['cancelado', 'Encerrado'] },
   mensagem:{ rascunho:['rascunho', 'Rascunho'], aguarda_aprovacao:['espera', 'Espera a sua aprovação'], aprovada:['andamento2', 'Aprovada'], enviada:['aprovado', 'Enviada'], falhou:['recusado', 'Falhou'], cancelada:['cancelado', 'Cancelada'], registrada:['aprovado', 'Registrada'] },
   aditivo:{ proposto:['espera', 'Proposto'], aceito:['aprovado', 'Aceito'], recusado:['recusado', 'Recusado'] },
@@ -111,6 +114,7 @@ async function copiar(texto, aviso) {
   try { await navigator.clipboard.writeText(texto); NRO.recado(aviso || 'Copiado.'); return true; }
   catch (e) { NRO.janela(`<h3>Copie o texto</h3><div class="fld"><textarea rows="8" readonly>${esc(texto)}</textarea></div><div class="n-acoes"><button type="button" class="btn" data-fecha="">Fechar</button></div>`); return false; }
 }
+const fechaFolha = () => document.querySelectorAll('dialog[open]:not(#paleta)').forEach(d => d.close());
 FAZ.copiar = t => copiar(t);
 FAZ.pular = () => $('#main').focus();
 FAZ.recarregar = () => atualizar();
