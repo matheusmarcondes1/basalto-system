@@ -38,7 +38,7 @@ async function api(acao, dados = {}, empresa = S.emp?.chave ?? null) {
 /* fazer: chama, avisa e redesenha a tela. Devolve a resposta, ou null se o banco recusou. */
 async function fazer(acao, dados, { ok, el, ficar, depois } = {}) {
   return NRO.ocupado(el, async () => {
-    try { const r = await api(acao, dados); if (ok) NRO.recado(typeof ok === 'function' ? ok(r) : ok); if (depois) await depois(r); if (!ficar) await atualizar(); return r; }
+    try { const r = await api(acao, dados); const aviso = typeof ok === 'function' ? ok(r) : ok; if (aviso) NRO.recado(aviso); if (depois) await depois(r); if (!ficar) await atualizar(); return r; }
     catch (e) { if (!(e instanceof Recusa)) console.error(e); NRO.recado(e.message, { erro:true }); return null; }
   });
 }

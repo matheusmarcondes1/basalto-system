@@ -45,5 +45,5 @@ async function detalheCaixa() {
   } catch (e) { miolo = ''; }
   if (CX.sel === eu && $('#cx-det')) $('#cx-det').innerHTML = topo + miolo + pe(botoes);
 }
-FAZ.aprovarNaCaixa = (id, el) => fazer('mensagem_decidir', { ato:'aprovar', id }, { el, ok:'Mensagem aprovada. Abra Mensagens para enviar.' });
+FAZ.aprovarNaCaixa = (id, el) => fazer('mensagem_decidir', { ato:'enviada', id }, { el, ok:'Registrada como enviada. Confira no aplicativo.', depois:async () => { await carregar('mensagens'); const m = (await api('mensagens')).mensagens.find(x => x.id === id); if (m) abrirCanal(m); } });
 FAZ.concluirNaCaixa = (codigo, el) => fazer('atividade_mover', { codigo, estado:'concluida' }, { el, ok:`${codigo} concluída.` });

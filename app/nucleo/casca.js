@@ -22,8 +22,8 @@ const MENU = {
   ]
 };
 /* rota → arquivo da tela. "propostas" mora com o comercial. */
-const MODULOS = { '':'inicio', caixa:'caixa', trabalhos:'parceiros', atividades:'atividades', agenda:'agenda', comercial:'comercial', propostas:'propostas', clientes:'clientes', mensagens:'mensagens', projetos:'projetos', processos:'processos', entregas:'entregas', chamados:'entregas', parceiros:'parceiros', horas:'horas', financeiro:'financeiro', indicadores:'indicadores', conhecimento:'conhecimento', admin:'admin', sobre:'inicio' };
-const PAI = { propostas:'comercial' };
+const MODULOS = { '':'inicio', caixa:'caixa', trabalhos:'parceiros', atividades:'atividades', agenda:'agenda', comercial:'comercial', propostas:'propostas', clientes:'clientes', mensagens:'mensagens', projetos:'projetos', processos:'processos', conferencias:'processos', entregas:'entregas', chamados:'entregas', parceiros:'parceiros', horas:'horas', financeiro:'financeiro', indicadores:'indicadores', conhecimento:'conhecimento', admin:'admin', sobre:'inicio' };
+const PAI = { propostas:'comercial', conferencias:'projetos' };
 
 /* ---------- trilho e gaveta ---------- */
 FAZ.tema = () => mudarTema(temaAtual() === 'claro' ? 'escuro' : 'claro');
