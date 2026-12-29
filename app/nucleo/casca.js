@@ -100,8 +100,10 @@ function rota() {
   return { emp:p[0], mod:p[1] || '', partes:p.slice(2), q:new URLSearchParams(q || '') };
 }
 const carregados = {};
-const carregar = nome => carregados[nome] ||= new Promise((ok, erro) => { const s = document.createElement('script'); s.src = `telas/${nome}.js`; s.onload = ok; s.onerror = () => { delete carregados[nome]; erro(new Error('A tela não carregou. Confira a conexão.')); }; document.head.append(s); });
-const biblioteca = src => carregados[src] ||= new Promise((ok, erro) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete carregados[src]; erro(new Error('Uma parte do sistema não carregou.')); }; document.head.append(s); });
+/* o carimbo da publicação, posto por scripts/montar.mjs: arquivo novo tem endereço novo e o navegador não usa o guardado */
+const comVersao = src => { const v = document.documentElement.dataset.versao; return v ? `${src}?v=${v}` : src; };
+const carregar = nome => carregados[nome] ||= new Promise((ok, erro) => { const s = document.createElement('script'); s.src = comVersao(`telas/${nome}.js`); s.onload = ok; s.onerror = () => { delete carregados[nome]; erro(new Error('A tela não carregou. Confira a conexão.')); }; document.head.append(s); });
+const biblioteca = src => carregados[src] ||= new Promise((ok, erro) => { const s = document.createElement('script'); s.src = comVersao(src); s.onload = ok; s.onerror = () => { delete carregados[src]; erro(new Error('Uma parte do sistema não carregou.')); }; document.head.append(s); });
 let vez = 0;
 async function navegar() {
   if (!S.sessao?.empresas?.length) return; // sem acesso: fica a tela do convite

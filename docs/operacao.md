@@ -39,6 +39,8 @@ node scripts/montar.mjs
 | `dist/sistema` | `panorama.basaltolabs.com` |
 | `dist/cliente` | `cliente.basaltolabs.com`, e `cliente.vitalisarquitetura.com` quando o domínio estiver ativo |
 
+Cada publicação põe um carimbo no endereço dos arquivos (`?v=`), porque o domínio manda o navegador guardar arquivo por horas. Quem recarrega a página recebe a versão nova.
+
 São dois sites estáticos. Os cabeçalhos de segurança estão no arquivo `_headers` de cada um.
 
 Ao mudar de endereço ou de banco, confira três lugares: `app/nucleo/config.js` (`url`, `chave`, `cliente`), `connect-src` nos dois `_headers` e, no Supabase, **Authentication › URL Configuration** (sem isso o link de "Esqueci a senha" não volta para o sistema).
@@ -54,7 +56,7 @@ Cada envio ao ramo de trabalho publica sozinho nos dois projetos do Cloudflare P
 
 ## Nota fiscal de serviço
 
-O caminho sem certificado funciona desde já: preparar, aprovar, emitir no portal nacional e trazer o XML. Antes, preencha **Financeiro › Notas › Dados fiscais** em cada empresa, com os códigos que a contabilidade informar.
+O caminho sem certificado funciona desde já: preparar, aprovar, emitir no portal nacional e trazer o XML. Antes, preencha **Financeiro › Notas › Dados fiscais** da Vitalis, que emite também o trabalho da Basalto Labs, com os códigos que a contabilidade informar.
 
 Para o envio direto:
 

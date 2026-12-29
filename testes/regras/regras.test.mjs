@@ -33,3 +33,7 @@ test('nenhum nome global repetido entre os arquivos do app', () => {
   }
   assert.ok(Object.keys(donos).length > 60, 'a leitura achou os nomes'); assert.deepEqual(Object.entries(donos).filter(([, d]) => d.length > 1), []);
 });
+test('o que vai ao ar leva o carimbo da publicação', () => {
+  execFileSync(process.execPath, [path.join(raiz, 'scripts/montar.mjs')]);
+  for (const d of ['sistema', 'cliente']) { const h = readFileSync(path.join(raiz, 'dist', d, 'index.html'), 'utf8'), v = h.match(/data-versao="([0-9a-f]{10})"/)?.[1], l = [...h.matchAll(/(?:src|href)="([^"]+\.(?:js|css)[^"]*)"/g)].map(m => m[1]); assert.ok(v && l.length > 5); assert.deepEqual(l.filter(x => !x.endsWith(`?v=${v}`)), []); }
+});
