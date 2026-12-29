@@ -37,7 +37,7 @@ node scripts/montar.mjs
 | Pasta | Endereço |
 |---|---|
 | `dist/sistema` | `panorama.basaltolabs.com` |
-| `dist/cliente` | `cliente.basaltolabs.com`, e `cliente.vitalisarquitetura.com` quando o domínio estiver ativo |
+| `dist/cliente` | `cliente.basaltolabs.com` e `cliente.vitalisarquitetura.com` |
 
 Cada publicação põe um carimbo no endereço dos arquivos (`?v=`), porque o domínio manda o navegador guardar arquivo por horas. Quem recarrega a página recebe a versão nova.
 
@@ -47,12 +47,9 @@ Ao mudar de endereço ou de banco, confira três lugares: `app/nucleo/config.js`
 
 Cada envio ao ramo de trabalho publica sozinho nos dois projetos do Cloudflare Pages (`basalto-sistema` e `basalto-cliente`).
 
-### Porta do cliente no domínio da Vitalis
+### Porta do cliente nos dois domínios
 
-1. Resolver a suspensão do domínio `vitalisarquitetura.com` no registrador.
-2. No DNS dele, criar `cliente` como CNAME para `basalto-cliente.pages.dev`.
-3. No Cloudflare Pages, projeto `basalto-cliente`, incluir `cliente.vitalisarquitetura.com` em Custom domains.
-4. Em `app/nucleo/config.js`, trocar `cliente.vitalis` para o endereço novo.
+O mesmo projeto `basalto-cliente` atende os dois endereços. Cada domínio tem um CNAME `cliente` para `basalto-cliente.pages.dev`, e o projeto lista os dois em Custom domains. O link enviado usa o endereço da empresa que atende (`CONFIG.cliente`, em `app/nucleo/config.js`), e a marca da página vem do link.
 
 ## Nota fiscal de serviço
 
