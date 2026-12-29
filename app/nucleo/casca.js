@@ -110,6 +110,8 @@ async function navegar() {
   const mudou = S.emp !== emp; S.emp = emp; S.rota = r; guarda('bs.ambiente', emp.chave); if (mudou || $('#app').hidden) desenharCasca();
   /* quem só tem trabalhos de parceiro ou só o financeiro começa por onde pode */
   if (!r.mod && !pode('inicio')) { history.replaceState(null, '', L(pode('meus_trabalhos') ? 'trabalhos' : pode('financeiro') ? 'financeiro' : 'sobre')); S.rota = rota(); }
+  /* proposta sem número é a lista, que mora no comercial */
+  if (r.mod === 'propostas' && !r.partes[0]) { history.replaceState(null, '', L('comercial?ver=propostas')); S.rota = rota(); }
   marcarMenu(); FAZ.fecharMenu(); document.querySelectorAll('dialog[open]:not(#paleta)').forEach(d => d.close());
   scrollTo({ top:0, behavior:'instant' }); await desenhar(true);
 }
@@ -123,7 +125,7 @@ async function desenhar(nova) {
     await d.depois?.(main); if (!nova) contar();
   } catch (e) {
     if (eu !== vez) return; if (!(e instanceof Recusa)) console.error(e); S.tela = null;
-    main.innerHTML = UI.cab({ titulo:e.status === 'sem_permissao' ? 'Sem permissão' : 'Não foi possível abrir' }) + UI.secao({ corpoHtml:UI.vazio({ texto:e.message, acaoHtml:`${bt('Tentar de novo', 'recarregar', undefined, 'solid')}${lk('Ir para o início', L())}` }) });
+    main.innerHTML = '<div class="tela-erro" hidden></div>' + UI.cab({ titulo:e.status === 'sem_permissao' ? 'Sem permissão' : 'Não foi possível abrir' }) + UI.secao({ corpoHtml:UI.vazio({ texto:e.message, acaoHtml:`${bt('Tentar de novo', 'recarregar', undefined, 'solid')}${lk('Ir para o início', L())}` }) });
   }
 }
 /* redesenha a tela aberta com os dados do banco, sem mexer na rolagem */

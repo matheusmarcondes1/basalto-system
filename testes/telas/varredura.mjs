@@ -1,5 +1,5 @@
 // Passa por todas as telas e clica em todo botão que elas têm. Falha se algo quebrar.
-// uso: node telas/varredura.mjs <vitalis|basalto|celular|papeis>
+// uso: node telas/varredura.mjs <vitalis|basalto|celular|papeis|vazio> [parte] [de quantas]
 import { abrir, servidor } from './apoio.mjs';
 const ROTAS = {
   vitalis:['', 'caixa', 'atividades', 'atividades?ver=equipe', 'agenda', 'horas', 'comercial', 'comercial/OPP-7', 'comercial/OPP-6', 'propostas', 'propostas/VTA-261225-01', 'clientes', 'clientes/*', 'mensagens', 'mensagens?ver=historico', 'projetos', 'projetos/2026-003', 'projetos/2026-003/atividades', 'projetos/2026-003/escopo', 'projetos/2026-003/documentos', 'projetos/2026-004/processos', 'projetos/2026-003/parceiros', 'projetos/2026-003/dinheiro', 'projetos/2026-003/conversas', 'processos', 'processos/*', 'parceiros', 'parceiros/*', 'financeiro', 'financeiro/receber', 'financeiro/pagar', 'financeiro/notas', 'financeiro/contratos', 'financeiro/resultado', 'financeiro/extrato', 'financeiro/centros', 'indicadores', 'conhecimento', 'conhecimento/orgaos', 'conhecimento/normas', 'conhecimento/textos', 'conhecimento/mensagens', 'conhecimento/atividades', 'admin', 'admin/automacoes', 'admin/empresa', 'admin/trilha', 'sobre'],
@@ -25,6 +25,8 @@ async function passar({ empresa, rotas, clicar, ...o }) {
   await a.fechar();
 }
 if (ROTAS[modo]) await passar({ empresa:modo, rotas:process.argv[3] ? ROTAS[modo].filter((_, i) => i % +process.argv[4] === +process.argv[3]) : ROTAS[modo], clicar:true });
+/* banco recém-criado: a mesma varredura, só nas telas que não dependem de um registro */
+if (modo === 'vazio') await Promise.all(Object.entries(ROTAS).map(([empresa, rotas]) => passar({ empresa, vazio:true, rotas:rotas.filter(r => !/^(comercial|propostas|clientes|projetos|processos|parceiros|entregas|chamados)\//.test(r)), clicar:true })));
 if (modo === 'celular') await Promise.all(Object.entries(ROTAS).map(([empresa, rotas]) => passar({ empresa, rotas, largura:390 })));
 if (modo === 'papeis') await Promise.all([passar({ empresa:'vitalis', pessoa:2, rotas:['', 'caixa', 'atividades', 'agenda', 'horas', 'clientes', 'mensagens', 'projetos', 'projetos/2026-003', 'projetos/2026-004/processos', 'processos', 'conhecimento'], clicar:true }), passar({ empresa:'basalto', pessoa:3, rotas:['', 'caixa', 'projetos/B2026-002', 'projetos/B2026-002/entregas', 'entregas', 'chamados', 'horas'], clicar:true }), passar({ empresa:'vitalis', pessoa:4, rotas:['trabalhos', 'sobre'], clicar:true }), passar({ empresa:'vitalis', pessoa:5, rotas:['financeiro', 'financeiro/pagar', 'financeiro/notas'], clicar:true })]);
 s.parar(); console.log(`${modo}: ${telas} telas, ${cliques} cliques, ${falhas.length} falhas`); falhas.forEach(f => console.log('  ' + f)); process.exit(falhas.length ? 1 : 0);
