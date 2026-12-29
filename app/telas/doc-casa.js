@@ -44,7 +44,7 @@ async function pdfProposta(p) {
   if (sim(c.escopo)) { S1('Escopo dos serviços'); c.escopo.forEach(s => { D.cabe(14); D.texto(s.titulo, { forte:true }); D.texto(s.texto); }); }
   if (sim(c.responsabilidades)) { S1('Responsabilidades da contratante'); D.lista(c.responsabilidades); }
   S1('Prazo'); D.texto(`${q.prazo_dias} dias ${q.prazo_tipo === 'uteis' ? 'úteis' : 'corridos'}, contados a partir do aceite, do pagamento da primeira parcela e do recebimento ${e.chave === 'vitalis' ? 'da documentação completa' : 'dos acessos e conteúdos necessários'}.`);
-  S1('Investimento'); const serv = p.itens.filter(i => i.tipo !== 'opcional'), opc = p.itens.filter(i => i.tipo === 'opcional');
+  const serv = p.itens.filter(i => i.tipo !== 'opcional'), opc = p.itens.filter(i => i.tipo === 'opcional'); D.cabe(Math.min(130, serv.length * 8.6 + 32)); S1('Investimento');
   D.valores(serv.map(i => [i.descricao + (i.tipo === 'abatimento' ? ' (abatimento)' : ''), (i.tipo === 'abatimento' ? '- ' : '') + fmtRS(Math.abs(i.valor))]), ['Total', fmtRS(q.total)]);
   if (opc.length) { D.texto('Opcionais, contratados à parte:', { forte:true }); D.valores(opc.map(i => [i.descricao, fmtRS(i.valor)])); }
   if (sim(q.condicoes?.parcelas)) { D.texto('Forma de pagamento:', { forte:true }); D.lista(q.condicoes.parcelas.map(k => `${parcelaTxt(k)}, ${fmtRS(q.total * k.percentual / 100)}`)); }

@@ -53,7 +53,7 @@ function desenharCasca() {
   $('#lt-marca').setAttribute('aria-label', varios ? `${MARCAS[marca].nome}: trocar de ambiente` : `${MARCAS[marca].nome}: ir para o início`);
   if (varios) { $('#lt-marca').setAttribute('aria-haspopup', 'menu'); $('#lt-marca').setAttribute('aria-expanded', 'false'); } else { $('#lt-marca').removeAttribute('aria-haspopup'); $('#lt-marca').removeAttribute('aria-expanded'); }
   $('#busca-abre').innerHTML = `${ic('buscar')}<span>Buscar ou criar</span><kbd>/</kbd>`;
-  $('#topo-caixa').innerHTML = `${ic('caixa')}<span class="n-n" data-n-caixa hidden></span>`; $('#topo-caixa').href = L('caixa'); $('#topo-caixa').hidden = !pode('caixa');
+  $('#topo-caixa').innerHTML = `${ic('caixa')}<span class="n-n" data-n-caixa hidden></span>`; $('#topo-caixa').href = L('caixa'); $('#topo-caixa').hidden = !pode('caixa'); $('#busca-abre').hidden = !pode('buscar');
   $('#lt-conta').innerHTML = `${UI.retrato(S.eu)}<span class="sr">Sua conta: ${esc(S.eu.nome)}, ${esc(e.papeis.map(p => nomeDom('papel', p)).join(' e '))}</span>`;
   $('#lt-nav').innerHTML = mostra.map(([nome, itens]) => `<div class="n-bloco"${nome ? ` role="group" aria-label="${esc(nome)}"` : ''}>${nome ? `<span class="n-bloco-nome" aria-hidden="true">${esc(nome)}</span>` : ''}${itens.map(([k, rot, icone]) =>
     `<div class="lt-sec" data-k="${k}"><a class="n-espaco" href="${L(k)}">${ic(icone)}<span class="rot">${esc(rot)}</span>${k === 'caixa' ? '<span class="n-n" data-n-caixa hidden></span>' : ''}</a></div>`).join('')}</div>`).join('');
@@ -104,7 +104,7 @@ const carregar = nome => carregados[nome] ||= new Promise((ok, erro) => { const 
 const biblioteca = src => carregados[src] ||= new Promise((ok, erro) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete carregados[src]; erro(new Error('Uma parte do sistema não carregou.')); }; document.head.append(s); });
 let vez = 0;
 async function navegar() {
-  if (!S.sessao) return;
+  if (!S.sessao?.empresas?.length) return; // sem acesso: fica a tela do convite
   const r = rota(), emp = S.sessao.empresas.find(e => e.chave === r.emp);
   if (!emp) { const u = S.sessao.empresas.find(e => e.chave === lido('bs.ambiente')) || S.sessao.empresas[0]; history.replaceState(null, '', `#/${u.chave}`); return navegar(); }
   const mudou = S.emp !== emp; S.emp = emp; S.rota = r; guarda('bs.ambiente', emp.chave); if (mudou || $('#app').hidden) desenharCasca();
