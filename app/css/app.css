@@ -79,3 +79,8 @@
 .demo-carga{min-height:100dvh;display:grid;place-content:center;gap:20px;justify-items:center;padding:24px;text-align:center;color:var(--tinta-2)}.demo-carga img{height:44px}.demo-carga .n-prog{width:min(320px,80vw)}
 
 .n-grande{font-size:var(--t-titulo,40px);font-weight:600;letter-spacing:-.02em;line-height:1.1;margin:0 0 6px}
+.n-topo .n-n{top:0;right:-4px}
+.tom-ok{--tf:var(--ok-fundo);--tt:var(--ok)}
+.tom-atencao{--tf:var(--atencao-fundo);--tt:var(--atencao)}
+.tom-erro{--tf:var(--erro-fundo);--tt:var(--erro)}
+@media (max-width:560px){.n-mosaico>.n-mz.p:not(.p + .p):not(:has(+ .p)){grid-column:1/-1!important}}

@@ -508,6 +508,7 @@ create table basalto.pareceres (
   numero        text not null,
   resultado     text not null check (resultado in ('aprovado','aprovado_condicionado','indeferido','exigencia')),
   emitido_em    date not null,
+  protocolado_em date,                                        -- o protocolo que este parecer analisou
   documento_id  uuid references basalto.projeto_documentos(id),
   documento_ref text,
   respondido_em date,

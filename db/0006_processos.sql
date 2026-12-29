@@ -149,7 +149,7 @@ begin
   if v_res in ('aprovado','aprovado_condicionado') and basalto.t(p, 'documento_ref') is null then perform basalto.recusa('Aprovado exige o documento do órgão: cole o link ou o número dele.', 'documento_ref'); end if;
   if v_res = 'exigencia' and coalesce(jsonb_array_length(p -> 'itens'), 0) = 0 then perform basalto.recusa('Separe os itens do parecer.', 'itens'); end if;
   select * into pr from basalto.projetos where id = x.projeto_id for update;
-  insert into basalto.pareceres (processo_id, numero, resultado, emitido_em, documento_ref) values (x.id, coalesce(basalto.t(p, 'numero'), (select (count(*) + 1)::text from basalto.pareceres where processo_id = x.id)), v_res, coalesce(basalto.d(p, 'emitido_em'), basalto.hoje()), basalto.t(p, 'documento_ref')) returning id into pa;
+  insert into basalto.pareceres (processo_id, numero, resultado, emitido_em, documento_ref, protocolado_em) values (x.id, coalesce(basalto.t(p, 'numero'), (select (count(*) + 1)::text from basalto.pareceres where processo_id = x.id)), v_res, coalesce(basalto.d(p, 'emitido_em'), basalto.hoje()), basalto.t(p, 'documento_ref'), x.protocolado_em) returning id into pa;
   for z in select * from jsonb_array_elements(coalesce(p -> 'itens', '[]')) loop
     if basalto.t(z, 'texto') is null then continue; end if; k := k + 1;
     select exists (select 1 from basalto.exigencias y join basalto.pareceres q on q.id = y.parecer_id where q.processo_id = x.id and q.id <> pa and basalto.nome_limpo(y.texto) = basalto.nome_limpo(basalto.t(z, 'texto'))) into v_reinc;

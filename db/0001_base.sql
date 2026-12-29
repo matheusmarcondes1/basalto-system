@@ -159,7 +159,7 @@ begin
   values (basalto.emp(), basalto.eu(),
     coalesce((select nome from basalto.membros where registro = basalto.eu()), current_setting('basalto.ator', true), 'sistema'),
     coalesce(basalto.conector_atual(), nullif(current_setting('basalto.via', true), ''), 'portal'),
-    p_acao, p_objeto, p_id, p_resumo, p_antes, p_depois);
+    p_acao, p_objeto, p_id, regexp_replace(p_resumo, '#[0-9a-f]{24,}', '#…', 'g'), p_antes, p_depois);  -- o código do link do cliente não fica na trilha
 end $$;
 
 -- ============================================================================
