@@ -1,0 +1,10 @@
+{
+  "name": "basalto-system-testes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "banco": "node --test --test-concurrency=4 banco/",
+    "telas": "node telas/rodar.mjs"
+  },
+  "devDependencies": { "@electric-sql/pglite": "0.6.4" }
+}

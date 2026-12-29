@@ -1,0 +1,44 @@
+/* ============================================================
+   API
+   Duas portas no banco e nada mais: basalto_api, de quem entrou, e
+   basalto_publico, do cliente com um link. Toda resposta traz "status";
+   a recusa vem com a mensagem pronta e o campo a corrigir.
+   ============================================================ */
+const API = {
+  /* a demonstração troca estas funções por um banco dentro do navegador */
+  motor: null,
+  async iniciar() { if (!this.motor) this.motor = window.MOTOR_DEMO ? await window.MOTOR_DEMO() : motorSupabase(); return this.motor; }
+};
+function motorSupabase() {
+  if (!window.supabase) throw new Error('A biblioteca de conexão não carregou.');
+  const sb = window.supabase.createClient(CONFIG.url, CONFIG.chave, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, storageKey:'basalto.sessao' } });
+  const rpc = async (nome, args) => { const { data, error } = await sb.rpc(nome, args); if (error) throw error; return data; };
+  return {
+    chamar: (acao, empresa, dados) => rpc('basalto_api', { p_acao:acao, p_empresa:empresa, p_dados:dados }),
+    publico: (acao, codigo, dados) => rpc('basalto_publico', { p_acao:acao, p_codigo:codigo, p_dados:dados }),
+    sessao: async () => (await sb.auth.getSession()).data.session,
+    entrar: (email, password) => sb.auth.signInWithPassword({ email, password }),
+    criar: (email, password) => sb.auth.signUp({ email, password }),
+    recuperar: email => sb.auth.resetPasswordForEmail(email, { redirectTo:location.origin + location.pathname }),
+    trocarSenha: password => sb.auth.updateUser({ password }),
+    sair: () => sb.auth.signOut(),
+    aoMudar: fn => sb.auth.onAuthStateChange((ev, s) => fn(ev, s))
+  };
+}
+class Recusa extends Error { constructor(r) { super(r.mensagem || AVISOS[r.status] || 'Não foi possível concluir.'); Object.assign(this, { status:r.status, campo:r.campo, regra:r.regra }); } }
+const AVISOS = { sem_sessao:'A sua sessão terminou. Entre de novo.', sem_acesso:'Você não tem acesso a este ambiente.', sem_permissao:'O seu papel não permite isto.', ato_humano:'Só uma pessoa, entrando pelo site, pode fazer isto.', desconhecida:'Esta ação não existe no banco. Recarregue a página.' };
+
+/* ler e escrever no ambiente aberto. Lança Recusa quando o banco diz não. */
+async function api(acao, dados = {}, empresa = S.emp?.chave ?? null) {
+  let r; try { r = await API.motor.chamar(acao, empresa, dados); }
+  catch (e) { console.error(acao, e); throw new Recusa({ status:'rede', mensagem:navigator.onLine === false ? 'Você está sem internet. Nada foi perdido: tente de novo quando voltar.' : 'O banco não respondeu. Tente de novo em instantes.' }); }
+  if (r?.status !== 'ok') { if (r?.status === 'sem_sessao') setTimeout(() => location.reload(), 1500); throw new Recusa(r || {}); }
+  return r;
+}
+/* fazer: chama, avisa e redesenha a tela. Devolve a resposta, ou null se o banco recusou. */
+async function fazer(acao, dados, { ok, el, ficar, depois } = {}) {
+  return NRO.ocupado(el, async () => {
+    try { const r = await api(acao, dados); if (ok) NRO.recado(typeof ok === 'function' ? ok(r) : ok); if (depois) await depois(r); if (!ficar) await atualizar(); return r; }
+    catch (e) { if (!(e instanceof Recusa)) console.error(e); NRO.recado(e.message, { erro:true }); return null; }
+  });
+}

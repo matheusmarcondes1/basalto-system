@@ -1,0 +1,89 @@
+/* ============================================================
+   AS DUAS MARCAS
+   A estrutura é uma só (a biblioteca em ui/ui.css); cada ambiente troca as
+   cores pelas da própria identidade. Nenhuma tela escreve cor: ela usa os
+   nomes abaixo, e o ambiente decide o valor.
+
+   Vitalis: Noite #0E1A3A, Cobalto #1B3FA8, Anil #5C82E0, Céu #A8C6F2,
+            Rejunte #C9CED6, Esmalte #F6F8FB.
+   Basalto: Preto #0D0D0D, Carvão #262626, Cinza #8C8C8A, Branco #F5F5F3,
+            Lava #F2411B. A Lava não vai em texto pequeno sobre branco, e o
+            texto sobre ela é preto; aqui ela marca o que espera e o ato de
+            confirmar, para não se confundir com o vermelho de erro.
+   ============================================================ */
+:root{--peso-texto:400; --peso-forte:600; --peso-numero:500}
+
+/* ---------- Vitalis ---------- */
+:root[data-marca="vitalis"]{
+  --cortex:#1B3FA8; --axon:#1B3FA8; --synapse:#A8C6F2; --void:#080F24; --sulco:#0E1A3A; --sulco-1:#5A6680;
+  --pia-1:#E8EDF5; --pia-2:#C9CED6; --pia-3:#9AA6BC; --pia-4:#22315C;
+  --cortex-claro:#E3EBFB; --cortex-medio:#A8C6F2; --cortex-escuro:#0E1A3A; --p3:#5C82E0;
+  --ion:#5C82E0; --ion-claro:#E3EBFB; --ion-medio:#A8C6F2; --ion-escuro:#14307F;
+  --glia:#8CA0BF; --glia-claro:#E9EEF6; --glia-medio:#C3D0E3; --glia-escuro:#2A3B60;
+  --fundo:#E8EDF5; --superficie:#FBFCFE; --miolo:#F0F4FA; --papel:#FBFCFE;
+  --tinta:#0E1A3A; --tinta-2:#36425F; --tinta-3:#55617C;
+  --linha:rgba(14,26,58,.1); --linha-2:rgba(14,26,58,.2); --linha-campo:#77829A;
+  --toque:rgba(14,26,58,.045); --toque-2:rgba(14,26,58,.08); --veu:rgba(8,15,36,.42);
+  --sombra:0 1px 2px rgba(14,26,58,.06),0 24px 60px -16px rgba(14,26,58,.3); --risca:rgba(14,26,58,.17);
+  --marca:#1B3FA8; --marca-2:#14307F; --marca-tx:#F6F8FB; --acento:#1B3FA8; --acento-fundo:#E3EBFB; --destaque:#1B3FA8; --destaque-tx:#F6F8FB;
+  --brilho:radial-gradient(70vw 60vh at 100% -10%,rgba(168,198,242,.5),transparent 70%);
+  --serie-1:#1B3FA8; --serie-2:#D9712F; --serie-3:#0E8C8C; --serie-4:#C93C7A; --serie-5:#9A7B00; --serie-6:#8250C8;
+  --neutro:#55617C; --neutro-fundo:rgba(14,26,58,.06);
+  --ink-rgb:14,26,58; --tom:14,26,58; --syn-rgb:27,63,168; --fundo-rgb:232,237,245; --teal-rgb:27,63,168;
+}
+:root[data-marca="vitalis"][data-tema="escuro"]{
+  --fundo:#080F24; --superficie:#0E1A3A; --miolo:#16244B; --folha:#0A1430; --camada:#132044; --papel:#080F24;
+  --tinta:#F6F8FB; --tinta-2:#C9D4E8; --tinta-3:#9FAECB;
+  --linha:rgba(201,212,232,.11); --linha-2:rgba(201,212,232,.22); --linha-campo:#6F7FA3;
+  --toque:rgba(201,212,232,.06); --toque-2:rgba(201,212,232,.12); --veu:rgba(0,0,0,.6); --sombra:0 0 0 1px rgba(201,212,232,.12),0 24px 60px -12px #000; --risca:rgba(201,212,232,.22);
+  --marca:#A8C6F2; --marca-2:#C6DAF7; --marca-tx:#0E1A3A; --acento:#A8C6F2; --acento-fundo:#1A2C5E; --destaque:#A8C6F2; --destaque-tx:#0E1A3A;
+  --brilho:radial-gradient(70vw 70vh at 100% -10%,rgba(27,63,168,.42),transparent 70%);
+  --serie-1:#7FA2F0; --serie-2:#E08A4E; --serie-3:#35B0B0; --serie-4:#E06A9E; --serie-5:#C2A32A; --serie-6:#A98BEA;
+  --neutro:#9FAECB; --neutro-fundo:rgba(201,212,232,.09); --syn-rgb:168,198,242; --ink-rgb:246,248,251; --tom:246,248,251; --fundo-rgb:8,15,36;
+}
+:root[data-marca="vitalis"] .luz{--papel:#17358F; --fundo:#1B3FA8; --marca-tx:#1B3FA8; --marca-2:#E3EBFB; --serie-2:#A8C6F2; background:#1B3FA8}
+/* o cobogó, no canto da área de cor: nunca atrás de texto */
+:root[data-marca="vitalis"] .luz:not(:has(>n-pintura))::before{opacity:.55;background:url("../marca/vitalis/estampa-cobogo-cobalto.svg") 100% 0/112px auto;-webkit-mask-image:linear-gradient(to left,#000,transparent 34%);mask-image:linear-gradient(to left,#000,transparent 34%)}
+
+/* ---------- Basalto Labs ---------- */
+:root[data-marca="basalto"]{
+  --cortex:#0D0D0D; --axon:#262626; --synapse:#F2411B; --void:#0D0D0D; --sulco:#0D0D0D; --sulco-1:#666664;
+  --pia-1:#EBEBE8; --pia-2:#CFCFCB; --pia-3:#A6A6A3; --pia-4:#333331;
+  --cortex-claro:#E6E6E2; --cortex-medio:#BDBDB9; --cortex-escuro:#0D0D0D; --p3:#8C8C8A;
+  --ion:#8C8C8A; --ion-claro:#ECECE8; --ion-medio:#C6C6C2; --ion-escuro:#333331;
+  --glia:#8C8C8A; --glia-claro:#ECECE8; --glia-medio:#CFCFCB; --glia-escuro:#333331;
+  --fundo:#EBEBE8; --superficie:#FDFDFC; --miolo:#F3F3F0; --papel:#FDFDFC;
+  --tinta:#0D0D0D; --tinta-2:#3A3A38; --tinta-3:#5E5E5B;
+  --linha:rgba(13,13,13,.1); --linha-2:rgba(13,13,13,.2); --linha-campo:#80807D;
+  --toque:rgba(13,13,13,.045); --toque-2:rgba(13,13,13,.08); --veu:rgba(13,13,13,.45);
+  --sombra:0 1px 2px rgba(13,13,13,.06),0 24px 60px -16px rgba(13,13,13,.32); --risca:rgba(13,13,13,.17);
+  --marca:#0D0D0D; --marca-2:#262626; --marca-tx:#F5F5F3; --acento:#0D0D0D; --acento-fundo:#E6E6E2; --destaque:#F2411B; --destaque-tx:#0D0D0D;
+  --brilho:none;
+  --serie-1:#262626; --serie-2:#F2411B; --serie-3:#3E6FB8; --serie-4:#A34C86; --serie-5:#8C7A2B; --serie-6:#2F8C7A;
+  --neutro:#5E5E5B; --neutro-fundo:rgba(13,13,13,.06);
+  --ink-rgb:13,13,13; --tom:13,13,13; --syn-rgb:13,13,13; --fundo-rgb:235,235,232; --teal-rgb:13,13,13;
+}
+:root[data-marca="basalto"][data-tema="escuro"]{
+  --fundo:#0D0D0D; --superficie:#191918; --miolo:#262626; --folha:#121211; --camada:#20201F; --papel:#0D0D0D;
+  --tinta:#F5F5F3; --tinta-2:#CFCFCB; --tinta-3:#A6A6A3;
+  --linha:rgba(245,245,243,.1); --linha-2:rgba(245,245,243,.22); --linha-campo:#7D7D7A;
+  --toque:rgba(245,245,243,.06); --toque-2:rgba(245,245,243,.12); --veu:rgba(0,0,0,.65); --sombra:0 0 0 1px rgba(245,245,243,.12),0 24px 60px -12px #000; --risca:rgba(245,245,243,.22);
+  --marca:#F5F5F3; --marca-2:#FFFFFF; --marca-tx:#0D0D0D; --acento:#F5F5F3; --acento-fundo:#333331; --destaque:#F2411B; --destaque-tx:#0D0D0D;
+  --brilho:none;
+  --serie-1:#CFCFCB; --serie-2:#F2411B; --serie-3:#7BA3E0; --serie-4:#D07BB2; --serie-5:#C4AE4E; --serie-6:#5CBBA8;
+  --neutro:#A6A6A3; --neutro-fundo:rgba(245,245,243,.09); --syn-rgb:245,245,243; --ink-rgb:245,245,243; --tom:245,245,243; --fundo-rgb:13,13,13;
+}
+:root[data-marca="basalto"] .luz{--papel:#191918; --fundo:#0D0D0D; --marca-tx:#0D0D0D; --marca-2:#E6E6E2; --serie-2:#F2411B; background:#0D0D0D}
+:root[data-marca="basalto"][data-tema="escuro"] .luz{background:#262626}
+/* o eclipse, meio fora do quadro: nunca atrás de texto */
+:root[data-marca="basalto"] .luz:not(:has(>n-pintura))::before{opacity:1;background:url("../marca/basalto/simbolo-fundo-escuro.svg") no-repeat calc(100% + 70px) -46px/220px auto;-webkit-mask-image:linear-gradient(to left,#000 30%,transparent 46%);mask-image:linear-gradient(to left,#000 30%,transparent 46%)}
+
+/* o botão de confirmar: a cor viva de cada casa, com o texto que dá contraste */
+.btn.confirma{--b-fundo:var(--synapse);--b-tx:#0D0D0D;--b-linha:var(--synapse)}
+:root[data-marca="vitalis"] .btn.confirma{--b-tx:#0E1A3A}
+/* a logo tem as próprias cores: a biblioteca a pintava de uma cor só */
+:root:not([data-tema="escuro"]) .n-marca img{filter:none}
+.logo-e{display:none}:root[data-tema="escuro"] .logo-e,.noite .logo-e{display:block}:root[data-tema="escuro"] .logo-c,.noite .logo-c{display:none}
+/* título com o peso das duas marcas */
+.n-cab h1,.n-feito h1,.fora h1{font-weight:600;letter-spacing:-.03em}
+.n-secao-topo h2,.n-widget>header h2,.n-folha-topo h2,.n-janela h3{font-weight:600}
