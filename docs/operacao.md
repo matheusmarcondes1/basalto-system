@@ -77,6 +77,17 @@ Cancelar uma nota emitida continua sendo no portal. O sistema guarda o registro.
 
 O sistema calcula INSS, IRRF e FGTS pela tabela vigente no mês (**Folha › Tabelas**), fecha a folha e cria as contas a pagar. Não transmite eSocial, FGTS Digital nem DCTFWeb, e não paga ninguém. Mês sem tabela oficial cadastrada não abre: em janeiro, inclua a tabela do INSS do ano assim que a portaria sair.
 
+## Extrato do banco
+
+1. No site do Nubank, na conta da empresa: Extrato, Exportar, OFX. O CSV também serve, mas não traz o saldo.
+2. No Panorama: Financeiro › Extrato › Trazer o extrato. O arquivo não fica guardado, só as linhas.
+3. Conferir: "É este" liga ao lançamento e, se estava em aberto, registra o pagamento na data do banco. "Lançar" cria o que faltava; com "Lembrar nas próximas", a linha seguinte já vem reconhecida.
+4. Transferência entre contas, aplicação e fatura do cartão: "Deixar de fora", com o motivo.
+
+Trazer o mesmo período de novo não duplica: vale o identificador do banco (FITID) e, sem ele, o dia e o valor. O sistema só lê: não paga, não transfere e não guarda senha nem agência.
+
+Para ler sozinho, um dia: um agregador do Open Finance entrega as linhas em `extrato_receber`, com `origem: "open_finance"`. Conferir continua sendo ato de uma pessoa.
+
 ## Antes de usar com dado real
 
 - [ ] Projeto Supabase próprio, com cópia de segurança diária e um teste de restauração

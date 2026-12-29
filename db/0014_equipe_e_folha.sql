@@ -7,6 +7,28 @@
 -- e não paga ninguém. Quem confere e transmite é a contabilidade.
 -- ============================================================================
 
+-- ---------- uma pessoa jurídica só ----------
+-- A Basalto é marca da Vitalis: quem contrata, paga, recebe e emite nota é a Vitalis.
+-- Razão social, CNPJ e Pix da marca são sempre os de quem emite por ela. Se um dia
+-- uma marca tiver CNPJ próprio, basta limpar emite_por.
+alter table basalto.empresas add column emite_por text references basalto.empresas(chave), add constraint empresas_emite_ck check (emite_por <> chave);
+create or replace function basalto.emissora(p text default null) returns text language sql stable security definer set search_path = '' as $$ select coalesce(emite_por, chave) from basalto.empresas where chave = coalesce(p, basalto.emp()) $$;
+create or replace function basalto.marca_segue_emissora() returns trigger language plpgsql security definer set search_path = '' as $$
+declare e basalto.empresas;
+begin
+  if new.emite_por is null then return new; end if;
+  select * into e from basalto.empresas where chave = new.emite_por; new.razao_social := e.razao_social; new.documento := e.documento;
+  new.dados := (new.dados - 'pix') || jsonb_strip_nulls(jsonb_build_object('pix', e.dados -> 'pix')); return new;
+end $$;
+create trigger empresas_marca before insert or update on basalto.empresas for each row execute function basalto.marca_segue_emissora();
+create or replace function basalto.emissora_mudou() returns trigger language plpgsql security definer set search_path = '' as $$
+begin update basalto.empresas set ordem = ordem where emite_por = new.chave; return null; end $$;
+create trigger empresas_emissora after update on basalto.empresas for each row when (new.emite_por is null and (old.razao_social, old.documento, old.dados) is distinct from (new.razao_social, new.documento, new.dados)) execute function basalto.emissora_mudou();
+update basalto.empresas set emite_por = 'vitalis' where chave = 'basalto';
+alter function basalto.f_sessao(jsonb) rename to sessao_base;
+create or replace function basalto.f_sessao(p jsonb) returns jsonb language sql security definer set search_path = '' as $$
+  select s || jsonb_build_object('empresas', coalesce((select jsonb_agg(x.e || jsonb_build_object('emite_por', m.emite_por) order by x.n) from jsonb_array_elements(s -> 'empresas') with ordinality x(e, n) join basalto.empresas m on m.chave = x.e ->> 'chave'), '[]')) from basalto.sessao_base(p) s $$;
+
 -- ---------- o que a lei manda é dado, com fonte e data de conferência ----------
 create table basalto.referencias (
   id            uuid primary key default gen_random_uuid(),
@@ -226,16 +248,17 @@ begin
   return true;
 end $$;
 create or replace function basalto.f_colaborador_salvar(p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare c basalto.colaboradores; v_doc text := basalto.digitos(basalto.t(p, 'documento')); v_pj text := basalto.digitos(basalto.t(p, 'documento_pj')); v_emp text := coalesce(basalto.t(p, 'empresa'), basalto.emp()); v_atua text[]; v_novo boolean := basalto.u(p, 'id') is null;
+declare c basalto.colaboradores; v_doc text := basalto.digitos(basalto.t(p, 'documento')); v_pj text := basalto.digitos(basalto.t(p, 'documento_pj')); v_aqui text := coalesce(basalto.t(p, 'empresa'), basalto.emp()); v_emp text := basalto.emissora(v_aqui); v_atua text[] := basalto.lista(p, 'atua_em'); v_novo boolean := basalto.u(p, 'id') is null;
 begin
   perform basalto.so_pessoa();
   if basalto.t(p, 'nome') is null then perform basalto.recusa('Informe o nome.', 'nome'); end if;
   if basalto.t(p, 'cargo') is null then perform basalto.recusa('Informe o cargo ou a função.', 'cargo'); end if;
   if basalto.d(p, 'admissao') is null then perform basalto.recusa('Informe quando começou.', 'admissao'); end if;
   if not exists (select 1 from basalto.vinculos where chave = basalto.t(p, 'vinculo')) then perform basalto.recusa('Escolha o vínculo.', 'vinculo'); end if;
-  if not exists (select 1 from basalto.empresas where chave = v_emp) then perform basalto.recusa('Escolha quem contrata.', 'empresa'); end if;
+  if v_emp is null then perform basalto.recusa('Escolha quem contrata.', 'empresa'); end if;
   if v_doc is not null and not basalto.cpf_ok(v_doc) then perform basalto.recusa('Este CPF não confere.', 'documento'); end if;
-  select array_agg(distinct x) into v_atua from unnest(basalto.lista(p, 'atua_em') || v_emp) x where x in (select chave from basalto.empresas);
+  -- quem contrata é a pessoa jurídica; onde a pessoa atua é outra coisa
+  select array_agg(distinct x) into v_atua from unnest(case when coalesce(cardinality(v_atua), 0) = 0 then array[v_aqui] else v_atua end) x where x in (select chave from basalto.empresas);
   if v_novo then
     insert into basalto.colaboradores (empresa, atua_em, nome, vinculo, cargo, admissao) values (v_emp, v_atua, basalto.t(p, 'nome'), basalto.t(p, 'vinculo'), basalto.t(p, 'cargo'), basalto.d(p, 'admissao')) returning * into c; perform set_config('basalto.empresa', v_emp, true);
   else
@@ -361,8 +384,8 @@ begin
   if coalesce(basalto.t(p, 'competencia'), '') !~ '^[0-9]{4}-(0[1-9]|1[0-2])(-[0-9]{2})?$' then perform basalto.recusa('Escolha o mês.', 'competencia'); end if;
   v_mes := (left(basalto.t(p, 'competencia'), 7) || '-01')::date;
   if v_mes > basalto.hoje() then perform basalto.recusa('Este mês ainda não começou.', 'competencia'); end if;
-  select * into f from basalto.folhas where empresa = basalto.emp() and competencia = v_mes and tipo = v_tipo; if f.id is not null then return jsonb_build_object('id', f.id, 'ja_existia', true); end if;
-  insert into basalto.folhas (empresa, competencia, tipo, pagar_em) values (basalto.emp(), v_mes, v_tipo, coalesce(basalto.d(p, 'pagar_em'), basalto.quinto_dia_util(v_mes))) returning * into f;
+  select * into f from basalto.folhas where empresa = basalto.emissora() and competencia = v_mes and tipo = v_tipo; if f.id is not null then return jsonb_build_object('id', f.id, 'ja_existia', true); end if;
+  insert into basalto.folhas (empresa, competencia, tipo, pagar_em) values (basalto.emissora(), v_mes, v_tipo, coalesce(basalto.d(p, 'pagar_em'), basalto.quinto_dia_util(v_mes))) returning * into f;
   perform basalto.folha_completar(f); select count(*) into n from basalto.folha_itens where folha_id = f.id;
   if v_tipo = 'mensal' and n = 0 then perform basalto.recusa('Ninguém com remuneração cadastrada neste mês. Cadastre a equipe antes.', 'competencia'); end if;
   perform basalto.registrar('folha.abrir', 'folha', f.id::text, 'Folha de ' || to_char(v_mes, 'MM/YYYY') || ' aberta'); return jsonb_build_object('id', f.id);

@@ -1,6 +1,6 @@
 # Sistema Vitalis e Basalto
 
-Gestão das duas empresas num sistema só: **Vitalis** (arquitetura e engenharia em saúde) e **Basalto Labs** (desenvolvimento de software). O botão da logo troca de ambiente. O banco, os componentes e o financeiro são os mesmos.
+Gestão das duas empresas num sistema só: **Vitalis** (arquitetura e engenharia em saúde) e **Basalto Labs** (desenvolvimento de software). O botão da logo troca de ambiente. O banco, os componentes e o financeiro são os mesmos. A pessoa jurídica é uma só, a Vitalis: ela emite as notas, paga a equipe e tem a conta no banco.
 
 | O quê | Onde fica | Quem entra |
 |---|---|---|

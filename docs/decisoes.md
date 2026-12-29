@@ -23,7 +23,11 @@ O que foi decidido na construção da versão 0.1, por quê, e o que ainda preci
 | Porta do cliente | Link individual, sem conta nem senha, com validade | O cliente entra poucas vezes; senha viraria suporte |
 | Porta única no banco | O navegador alcança duas funções; as tabelas ficam num esquema fechado | O banco é dividido com outros pilotos |
 | Sem compilação | Arquivos servidos como estão | Menos peças para manter |
-| Pessoas da equipe | Um cadastro só, com a empresa que contrata e as empresas em que atua | A mesma pessoa pode trabalhar para as duas |
+| Pessoa jurídica | Uma só, a Vitalis: contrata, paga, recebe e emite nota pelas duas marcas. A Basalto usa a razão social, o CNPJ, o Pix, o certificado e a numeração dela | Pedido da sociedade. Se a Basalto tiver CNPJ, basta limpar `empresas.emite_por` |
+| Pessoas da equipe | Um cadastro só, com as marcas em que cada pessoa atua | A mesma pessoa pode trabalhar para as duas |
+| Extrato do banco | A pessoa baixa o OFX no banco e traz para o sistema, que guarda as linhas, reconhece as repetidas e liga cada uma a um lançamento | Não achamos API pública da conta PJ do Nubank (29/12/2026); o arquivo funciona hoje, sem contrato e sem senha |
+| Leitura automática do banco | Fica para depois, por agregador do Open Finance, entrando pela mesma porta (`extrato_receber`) | Tem custo mensal e pede autorização de todos os sócios no app do banco |
+| Fatura do cartão | Conta à parte; o pagamento da fatura fica de fora da soma | Senão a despesa conta duas vezes |
 | Salário e CPF | Só sócia e financeiro veem; a contadora vê a folha fechada; o assistente não vê | Menor acesso possível |
 | Folha | Calculada só para vínculo com desconto (CLT e pró-labore); estágio e PJ entram como valor a pagar | "Quando aplicável" |
 | 13º, férias e rescisão | O sistema registra os valores da contabilidade, não calcula | A regra depende do caso |
@@ -43,6 +47,7 @@ Desenvolvidos a partir do que já existia para a Vitalis: funil, proposta em tr�
 | Itens de conferência que bloqueiam publicação ou protocolo | Proposta inicial, em Conhecimento › O que conferir | Sociedade |
 | Normas de referência | Entraram sem data de conferência; a tela avisa | Responsável técnica |
 | Código de serviço, NBS, regime e total aproximado de tributos (P-07) | Em branco, em Dados fiscais | Contadora |
+| Serviço de software nas atividades (CNAE) da Vitalis | Não conferido; é ela que emite as notas da Basalto | Contadora |
 | IBS e CBS na nota do Simples a partir de 2027 (CST, classificação e indicador da operação) | Em branco; a nota de 2027 não gera declaração sem eles | Contadora |
 | Tabela do INSS de 2027 | Não publicada em 29/12/2026; a folha de janeiro espera | Contadora |
 | INSS da empresa sobre a folha | Entra como guia, com o valor da contabilidade | Contadora |

@@ -13,6 +13,8 @@ const pode = acao => !!S.emp?.acoes?.includes(acao);
 const veDinheiro = () => S.emp?.papeis.some(p => ['socia', 'financeiro'].includes(p));
 const papelE = (...l) => !!S.emp?.papeis.some(p => l.includes(p));
 const vitalis = () => S.emp?.chave === 'vitalis';
+/* quem contrata, paga e emite nota é a pessoa jurídica; a marca pode ser de outra (hoje a Basalto é da Vitalis) */
+const emissoraDe = e => e.emite_por || e.chave, umaCasa = () => new Set(S.sessao.empresas.map(emissoraDe)).size < 2;
 const L = c => `#/${S.emp.chave}/${c || ''}`.replace(/\/$/, '');
 const dom = tipo => S.emp?.dominios?.[tipo] || [];
 const nomeDom = (tipo, chave) => dom(tipo).find(d => d.chave === chave)?.nome || (chave ? String(chave).replace(/_/g, ' ') : '');
@@ -64,6 +66,7 @@ const ESTADOS = {
   ciclo:{ planejado:['rascunho', 'Planejado'], ativo:['andamento2', 'Em curso'], encerrado:['aprovado', 'Encerrado'] },
   chamado:{ novo:['aberto', 'Novo'], em_andamento:['andamento2', 'Em andamento'], aguarda_cliente:['espera', 'Aguarda cliente'], resolvido:['aprovado', 'Resolvido'], fechado:['cancelado', 'Fechado'] },
   lancamento:{ previsto:['rascunho', 'Aguarda marco'], a_vencer:['espera', 'A vencer'], vencido:['vencido', 'Vencido'], pago:['aprovado', 'Pago'], cancelado:['cancelado', 'Cancelado'], estornado:['cancelado', 'Estornado'] },
+  extrato:{ pendente:['espera', 'Por conferir'], conferida:['aprovado', 'Conferida'], fora:['cancelado', 'De fora'] },
   nota:{ rascunho:['rascunho', 'Para aprovar'], aprovada:['andamento2', 'Aprovada, falta emitir'], emitida:['aprovado', 'Emitida'], rejeitada:['recusado', 'Rejeitada'], cancelada:['cancelado', 'Cancelada'], substituida:['cancelado', 'Substituída'] },
   colaborador:{ ativo:['aprovado', 'Ativo'], afastado:['espera', 'Afastado'], desligado:['cancelado', 'Saiu'] },
   ausencia:{ pedida:['espera', 'Espera resposta'], aprovada:['aprovado', 'Aprovada'], recusada:['recusado', 'Recusada'], cancelada:['cancelado', 'Cancelada'] },

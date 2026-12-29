@@ -79,7 +79,7 @@ create or replace function basalto.tomador_de(p_cliente uuid, p_projeto uuid) re
 create or replace function basalto.nota_falta(n basalto.notas_fiscais) returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare f basalto.fiscal; s basalto.fiscal_servicos; e basalto.empresas; r text[][] := '{}'; w jsonb := n.tomador -> 'endereco'; d text := coalesce(n.tomador ->> 'documento', '');
 begin
-  select * into f from basalto.fiscal where empresa = n.empresa; select * into s from basalto.fiscal_servicos where id = n.servico_id; select * into e from basalto.empresas where chave = n.empresa;
+  select * into f from basalto.fiscal where empresa = basalto.emissora(n.empresa); select * into s from basalto.fiscal_servicos where id = n.servico_id; select * into e from basalto.empresas where chave = n.empresa;
   if not coalesce(basalto.cnpj_ok(e.documento), false) then r := r || array[['empresa','CNPJ de quem emite']]; end if;
   if f.municipio is null then r := r || array[['empresa','Cidade de quem emite']]; end if;
   if f.simples is null then r := r || array[['empresa','Regime tributário']]; end if;
@@ -101,10 +101,10 @@ end $$;
 create or replace function basalto.dps_montar(p_nota uuid) returns text language plpgsql security definer set search_path = '' as $$
 declare n basalto.notas_fiscais; f basalto.fiscal; s basalto.fiscal_servicos; e basalto.empresas; w jsonb; d text; v_id text; x text; em timestamptz := now() - interval '1 minute';
 begin
-  select * into n from basalto.notas_fiscais where id = p_nota for update; select * into f from basalto.fiscal where empresa = n.empresa; select * into s from basalto.fiscal_servicos where id = n.servico_id; select * into e from basalto.empresas where chave = n.empresa;
+  select * into n from basalto.notas_fiscais where id = p_nota for update; select * into f from basalto.fiscal where empresa = basalto.emissora(n.empresa); select * into s from basalto.fiscal_servicos where id = n.servico_id; select * into e from basalto.empresas where chave = n.empresa;
   if jsonb_array_length(basalto.nota_falta(n)) > 0 then return null; end if;
   if n.dps_numero is null or n.ambiente is distinct from f.ambiente or n.dps_serie is distinct from f.serie then
-    n.ambiente := f.ambiente; n.dps_serie := f.serie; n.dps_numero := basalto.proximo(n.empresa, 'dps:' || f.ambiente || ':' || f.serie);
+    n.ambiente := f.ambiente; n.dps_serie := f.serie; n.dps_numero := basalto.proximo(basalto.emissora(n.empresa), 'dps:' || f.ambiente || ':' || f.serie);
   end if;
   w := n.tomador -> 'endereco'; d := n.tomador ->> 'documento';
   v_id := 'DPS' || f.municipio || '2' || e.documento || lpad(n.dps_serie, 5, '0') || lpad(n.dps_numero::text, 15, '0');
@@ -142,11 +142,11 @@ end $$;
 create or replace function basalto.f_fiscal(p jsonb) returns jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
   return jsonb_build_object('hoje', basalto.hoje(), 'regra', (select to_jsonb(r) from basalto.referencias r where tipo = 'nfse' order by vigente_de desc limit 1),
-    'empresa', (select jsonb_build_object('chave', chave, 'nome', nome, 'razao_social', razao_social, 'documento', documento) from basalto.empresas where chave = basalto.emp()), 'fiscal', (select to_jsonb(f) from basalto.fiscal f where empresa = basalto.emp()),
+    'empresa', (select jsonb_build_object('chave', chave, 'nome', nome, 'razao_social', razao_social, 'documento', documento) from basalto.empresas where chave = basalto.emissora()), 'marca', basalto.emp(), 'fiscal', (select to_jsonb(f) from basalto.fiscal f where empresa = basalto.emissora()),
     'servicos', coalesce((select jsonb_agg(to_jsonb(s) order by not s.ativo, not s.padrao, s.nome) from basalto.fiscal_servicos s where empresa = basalto.emp()), '[]'));
 end $$;
 create or replace function basalto.f_fiscal_salvar(p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare a basalto.fiscal; e text := basalto.emp(); v_doc text := upper(regexp_replace(coalesce(basalto.t(p, 'documento'), ''), '[^0-9A-Za-z]', '', 'g')); v_amb smallint; v_dir boolean;
+declare a basalto.fiscal; e text := basalto.emissora(); v_doc text := upper(regexp_replace(coalesce(basalto.t(p, 'documento'), ''), '[^0-9A-Za-z]', '', 'g')); v_amb smallint; v_dir boolean;
 begin
   select * into a from basalto.fiscal where empresa = e for update; v_amb := coalesce(basalto.i(p, 'ambiente'), a.ambiente, 2); v_dir := coalesce(basalto.b(p, 'direto'), a.direto, false);
   if not coalesce(basalto.cnpj_ok(v_doc), false) then perform basalto.recusa('Confira o CNPJ.', 'documento'); end if;
@@ -154,7 +154,7 @@ begin
   if coalesce(basalto.t(p, 'municipio'), '') !~ '^[0-9]{7}$' then perform basalto.recusa('Escolha a cidade na lista.', 'municipio'); end if;
   if basalto.i(p, 'simples') is null then perform basalto.recusa('Escolha o regime.', 'simples'); end if;
   if (v_amb is distinct from coalesce(a.ambiente, 2) or v_dir is distinct from coalesce(a.direto, false)) and not basalto.tem('socia') then perform basalto.recusa('Só a sócia muda o envio.', 'ambiente'); end if;
-  if (v_amb is distinct from a.ambiente or coalesce(basalto.t(p, 'serie'), a.serie) is distinct from a.serie) and exists (select 1 from basalto.notas_fiscais where empresa = e and estado = 'aprovada' and ambiente = 1 and enviada_em is not null) then
+  if (v_amb is distinct from a.ambiente or coalesce(basalto.t(p, 'serie'), a.serie) is distinct from a.serie) and exists (select 1 from basalto.notas_fiscais where basalto.emissora(empresa) = e and estado = 'aprovada' and ambiente = 1 and enviada_em is not null) then
     perform basalto.recusa('Há nota enviada sem resposta. Resolva antes de mudar a série ou o envio.', 'serie'); end if;
   if v_dir and v_amb = 1 and basalto.d(p, 'certificado_ate') is null then perform basalto.recusa('Informe até quando vale o certificado.', 'certificado_ate'); end if;
   update basalto.empresas set documento = v_doc, razao_social = basalto.t(p, 'razao_social') where chave = e;
@@ -210,7 +210,7 @@ begin
   if n is not null then return jsonb_build_object('id', n, 'ja_existia', true); end if;                                     -- RN-70
   select * into c from basalto.clientes where id = l.cliente_id; if not found then perform basalto.recusa('O lançamento não tem cliente.'); end if;
   if c.documento is null then perform basalto.recusa('O cliente está sem CPF ou CNPJ. Preencha a ficha antes.'); end if;
-  select * into e from basalto.empresas where chave = l.empresa; select * into f from basalto.fiscal where empresa = l.empresa; select * into s from basalto.fiscal_servicos where empresa = l.empresa and padrao and ativo; t := basalto.tomador_de(c.id, l.projeto_id);
+  select * into e from basalto.empresas where chave = l.empresa; select * into f from basalto.fiscal where empresa = basalto.emissora(l.empresa); select * into s from basalto.fiscal_servicos where empresa = l.empresa and padrao and ativo; t := basalto.tomador_de(c.id, l.projeto_id);
   -- a cidade do serviço já vem preenchida quando é a da casa ou a do cliente
   select z.cod, z.nom into v_loc, v_nome from (values (f.municipio::text, f.municipio_nome || '/' || f.uf, f.municipio_nome, f.uf::text), (t #>> '{endereco,municipio}', (t #>> '{endereco,municipio_nome}') || '/' || (t #>> '{endereco,uf}'), t #>> '{endereco,municipio_nome}', t #>> '{endereco,uf}')) z(cod, nom, cid, uf) where z.cod is not null and lower(z.cid) = lower(t ->> 'municipio') and z.uf = t ->> 'uf' limit 1;
   insert into basalto.notas_fiscais (empresa, projeto_id, cliente_id, lancamento_id, chave_idempotencia, competencia, valor, codigo_servico, tomador, descricao, servico_id, local_municipio, local_nome)
@@ -223,13 +223,13 @@ declare n basalto.notas_fiscais; v_ve boolean := basalto.ve_dinheiro();
 begin
   select * into n from basalto.notas_fiscais where id = basalto.u(p, 'id'); if not found or (not v_ve and n.estado not in ('emitida','cancelada','substituida')) then perform basalto.recusa('Nota não encontrada.'); end if;
   return jsonb_build_object('hoje', basalto.hoje(), 'nota', to_jsonb(n) || jsonb_build_object('aprovada_por_nome', basalto.nome_de(n.aprovada_por)), 'cliente', (select jsonb_build_object('id', c.id, 'empresa', c.empresa, 'nome', coalesce(c.nome_fantasia, c.razao_social), 'fiscal', case when v_ve then c.dados_fiscais end) from basalto.clientes c where c.id = n.cliente_id),
-    'emitente', (select jsonb_build_object('nome', coalesce(e.razao_social, e.nome), 'documento', e.documento) || coalesce(to_jsonb(f), '{}') from basalto.empresas e left join basalto.fiscal f on f.empresa = e.chave where e.chave = n.empresa), 'servico', (select to_jsonb(s) from basalto.fiscal_servicos s where id = n.servico_id),
+    'emitente', (select jsonb_build_object('empresa', e.chave, 'nome', coalesce(e.razao_social, e.nome), 'documento', e.documento) || coalesce(to_jsonb(f), '{}') from basalto.empresas e left join basalto.fiscal f on f.empresa = e.chave where e.chave = basalto.emissora(n.empresa)), 'servico', (select to_jsonb(s) from basalto.fiscal_servicos s where id = n.servico_id),
     'servicos', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'nome', nome, 'cod_nacional', cod_nacional) order by not padrao, nome) from basalto.fiscal_servicos where empresa = n.empresa and ativo), '[]'), 'projeto', (select codigo from basalto.projetos where id = n.projeto_id),
     'falta', case when n.estado in ('rascunho','aprovada','rejeitada') then basalto.nota_falta(n) else '[]' end, 'lancamento', (select jsonb_build_object('descricao', descricao, 'vence_em', vence_em, 'situacao', situacao, 'pago_em', pago_em) from basalto.lancamentos where id = n.lancamento_id),
     'arquivos', (select to_jsonb(a) - 'nota_id' from basalto.nota_arquivos a where nota_id = n.id));
 end $$;
 create or replace function basalto.f_nota_salvar(p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare n basalto.notas_fiscais := basalto.nota_de(basalto.u(p, 'id')); s basalto.fiscal_servicos; v_sn boolean := exists (select 1 from basalto.fiscal where empresa = n.empresa and simples = 3);
+declare n basalto.notas_fiscais := basalto.nota_de(basalto.u(p, 'id')); s basalto.fiscal_servicos; v_sn boolean := exists (select 1 from basalto.fiscal where empresa = basalto.emissora(n.empresa) and simples = 3);
 begin
   if n.estado not in ('rascunho','rejeitada') then perform basalto.recusa('Nota aprovada não se edita. Registre a recusa ou cancele antes.'); end if;
   if basalto.t(p, 'descricao') is null then perform basalto.recusa('Descreva o serviço.', 'descricao'); end if;
@@ -273,7 +273,7 @@ end $$;
 create or replace function basalto.f_nota_transmitir(p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare n basalto.notas_fiscais := basalto.nota_de(basalto.u(p, 'id')); f basalto.fiscal; x text;
 begin
-  select * into f from basalto.fiscal where empresa = n.empresa;
+  select * into f from basalto.fiscal where empresa = basalto.emissora(n.empresa);
   if n.estado <> 'aprovada' then perform basalto.recusa('Só a nota aprovada é enviada.'); end if;
   if not coalesce(f.direto, false) then perform basalto.recusa('O envio direto está desligado. Emita pelo portal, ou ligue em Dados fiscais.'); end if;
   if f.certificado_ate < basalto.hoje() then perform basalto.recusa('O certificado da empresa venceu em ' || basalto.fmt_d(f.certificado_ate) || '.'); end if;
@@ -282,7 +282,7 @@ begin
   if x is null or not (n.enviada_em is not null and n.ambiente = 1) then x := basalto.dps_montar(n.id); end if;
   if x is null then perform basalto.recusa('Falta: ' || (select string_agg(q ->> 'texto', '; ') from jsonb_array_elements(basalto.nota_falta(n)) q) || '.'); end if;
   update basalto.notas_fiscais set enviada_em = now() where id = n.id returning * into n;
-  perform basalto.registrar('nota.enviar', 'nota', n.id::text, n.descricao || case n.ambiente when 2 then ', teste sem valor fiscal' else '' end); return jsonb_build_object('dps', x, 'dps_id', n.dps_id, 'ambiente', n.ambiente, 'empresa', n.empresa);
+  perform basalto.registrar('nota.enviar', 'nota', n.id::text, n.descricao || case n.ambiente when 2 then ', teste sem valor fiscal' else '' end); return jsonb_build_object('dps', x, 'dps_id', n.dps_id, 'ambiente', n.ambiente, 'empresa', basalto.emissora(n.empresa));
 end $$;
 create or replace function basalto.f_nota_retorno(p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare n basalto.notas_fiscais := basalto.nota_de(basalto.u(p, 'id')); v text := basalto.t(p, 'situacao'); x text := basalto.t(p, 'xml'); z jsonb; v_msg text := left(basalto.t(p, 'motivo'), 2000);
@@ -310,7 +310,7 @@ create or replace function basalto.itens_caixa_fiscal() returns table (id text, 
 begin
   if not basalto.ve_dinheiro() then return; end if;
   return query select 'fiscal:' || e.chave, 'fazer', 'Completar os dados fiscais', e.nome || ' · há nota esperando', 'Completar', 'financeiro/fiscal', null::date, 58, 'neutro', null::jsonb from basalto.empresas e
-    where basalto.cuida(e.chave) and not exists (select 1 from basalto.fiscal f where f.empresa = e.chave and f.simples is not null) and exists (select 1 from basalto.notas_fiscais n where n.empresa = e.chave and n.estado in ('rascunho','aprovada'));
+    where e.emite_por is null and basalto.cuida(e.chave) and not exists (select 1 from basalto.fiscal f where f.empresa = e.chave and f.simples is not null) and exists (select 1 from basalto.notas_fiscais n where basalto.emissora(n.empresa) = e.chave and n.estado in ('rascunho','aprovada'));
   return query select 'certificado:' || f.empresa, 'avisos', case when f.certificado_ate < basalto.hoje() then 'O certificado da empresa venceu' else 'O certificado da empresa vence em ' || (f.certificado_ate - basalto.hoje()) || ' dias' end, e.nome || ' · sem ele a nota só sai pelo portal', 'Ver', 'financeiro/fiscal', f.certificado_ate, 50, case when f.certificado_ate < basalto.hoje() then 'perigo' else 'atencao' end, null::jsonb
     from basalto.fiscal f join basalto.empresas e on e.chave = f.empresa where basalto.cuida(f.empresa) and f.direto and f.certificado_ate <= basalto.hoje() + 30;
 end $$;

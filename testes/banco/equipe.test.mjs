@@ -1,7 +1,7 @@
 import test from 'node:test'; import { mundo, assert } from '../apoio.mjs';
 const m = await mundo(); const { ok, nao, um, todos, db } = m;
 // a equipe e as folhas da demonstração saem: aqui cada teste cria as suas. Pagamento não se apaga pelo sistema, daí a trava desligada só para isto
-await db.exec(`alter table basalto.lancamentos disable trigger user; delete from basalto.lancamentos where folha_id is not null; alter table basalto.lancamentos enable trigger user;
+await db.exec(`delete from basalto.extrato_linhas; alter table basalto.lancamentos disable trigger user; delete from basalto.lancamentos where folha_id is not null; alter table basalto.lancamentos enable trigger user;
   delete from basalto.folha_itens; delete from basalto.folhas; delete from basalto.ausencias; delete from basalto.colaborador_documentos; delete from basalto.remuneracoes; delete from basalto.colaboradores`);
 const conta = async (sql, a = []) => (await um(`select ${sql} v`, a)).v;
 const INSS = `(select dados from basalto.referencias where tipo = 'inss' and vigente_de = '2026-01-01')`, IRRF = `(select dados from basalto.referencias where tipo = 'irrf' and vigente_de = '2026-01-01')`;
@@ -22,6 +22,7 @@ test('salário sai até o quinto dia útil, e guia nunca vence em dia sem banco'
 });
 test('salário e CPF só para sócia e financeiro; a equipe vê nome e cargo', async () => {
   const id = await pessoa({ empresa:'basalto', atua_em:['basalto'], nome:'Ana Teste', documento:'529.982.247-25', vinculo:'estagio', remuneracao:1500 }), a = (await ok(1, 'vitalis', 'equipe')).pessoas.find(p => p.id === id); assert.equal(+a.remuneracao, 1500);
+  assert.equal(a.empresa, 'vitalis', 'quem contrata é a pessoa jurídica'); assert.deepEqual(a.atua_em, ['basalto'], 'onde atua é outra coisa');
   const b = (await ok(2, 'vitalis', 'equipe')).pessoas.find(p => p.id === id); assert.equal(b.nome, 'Ana Teste'); for (const k of ['remuneracao', 'vinculo', 'admissao', 'ferias', 'documento']) assert.ok(!(k in b), k);
   await nao(2, 'vitalis', 'colaborador', { id }, null, 'sem_permissao'); await nao(5, 'vitalis', 'colaborador', { id }, null, 'sem_permissao'); await nao(4, 'vitalis', 'equipe', {}, null, 'sem_permissao');
   const t = JSON.stringify(await todos(`select resumo, antes, depois from basalto.trilha where objeto = 'colaborador'`)); assert.ok(!t.includes('52998224725') && !t.includes('1500'), 'a trilha não repete CPF nem salário');
@@ -30,7 +31,7 @@ test('salário e CPF só para sócia e financeiro; a equipe vê nome e cargo', a
 test('a folha calcula cada vínculo, fecha uma vez e vira conta a pagar', async () => {
   await db.query(`update basalto.colaboradores set situacao = 'desligado', desligamento = '2026-01-01', admissao = '2026-01-01' where empresa = 'vitalis' or empresa = 'basalto'`);
   const clt = await pessoa({ remuneracao:3000, nome:'Um CLT' }), pro = await pessoa({ remuneracao:5000, vinculo:'prolabore', nome:'Dois Sócia' }), est = await pessoa({ remuneracao:1200, vinculo:'estagio', nome:'Três Estágio' }), pj = await pessoa({ remuneracao:7000, vinculo:'pj', nome:'Quatro PJ' });
-  const { id } = await abrir('vitalis', '2026-10'), f = (await ok(1, 'vitalis', 'folha', { id })).folha, de = x => f.itens.find(i => i.colaborador_id === x); assert.equal(f.itens.length, 4); assert.equal((await abrir('vitalis', '2026-10')).id, id, 'abrir de novo devolve a mesma');
+  const { id } = await abrir('vitalis', '2026-10'), f = (await ok(1, 'vitalis', 'folha', { id })).folha, de = x => f.itens.find(i => i.colaborador_id === x); assert.equal(f.itens.length, 4); assert.equal((await abrir('vitalis', '2026-10')).id, id, 'abrir de novo devolve a mesma'); assert.equal((await abrir('basalto', '2026-10')).id, id, 'a folha é uma só, aberta de qualquer ambiente');
   assert.deepEqual([de(clt).inss, de(clt).irrf, de(clt).fgts, de(clt).liquido].map(Number), [248.60, 0, 240, 2751.40]); assert.deepEqual([de(pro).inss, de(pro).fgts, de(pro).liquido].map(Number), [550, 0, 4450]); assert.deepEqual([de(est).inss, de(est).fgts, de(est).liquido].map(Number), [0, 0, 1200]); assert.deepEqual([de(pj).inss, de(pj).irrf, de(pj).liquido].map(Number), [0, 0, 7000]);
   await ok(1, 'vitalis', 'folha_item_salvar', { id:de(clt).id, base:3000, extras:[{ nome:'Hora extra', tipo:'provento', valor:200, incide:true }, { nome:'Vale-transporte', tipo:'desconto', valor:100, incide:false }] }); await ok(1, 'vitalis', 'folha_salvar', { id, pagar_em:'2026-11-06', guias:[{ nome:'INSS da empresa', valor:640 }] });
   await nao(2, 'vitalis', 'folha_mover', { id, estado:'fechada' }, null, 'sem_permissao'); await ok(1, 'vitalis', 'folha_mover', { id, estado:'fechada' }); await nao(1, 'vitalis', 'folha_mover', { id, estado:'fechada' });

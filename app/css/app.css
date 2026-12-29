@@ -91,3 +91,5 @@
 .conta-linha.total{border-top:2px solid var(--linha);margin-top:4px;padding-top:12px;font-size:var(--t-4)}
 /* mosaico sem nenhum bloco: o aviso ocupa a linha toda, não uma coluna de doze */
 .n-mosaico>:not(.n-mz){grid-column:1/-1}
+/* número com milhar e centavos cabe em meia tela de celular */
+@media (max-width:560px){.n-metrica b{font-size:min(5.2vw,var(--t-2))}}
