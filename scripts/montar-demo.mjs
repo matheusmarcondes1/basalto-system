@@ -22,6 +22,8 @@ writeFileSync(path.join(alvo, 'index.html'), h);
 copiarCliente(path.join(alvo, 'cliente')); cpSync(p('demo/porta-demo.js'), path.join(alvo, 'cliente/porta-demo.js'));
 const ic = path.join(alvo, 'cliente/index.html'); writeFileSync(ic, readFileSync(ic, 'utf8').replace('<script src="cliente.js">', '<script src="porta-demo.js"></script>\n<script src="cliente.js">'));
 /* a mesma política de segurança do ar, com a única folga que o Postgres no navegador pede */
-rmSync(path.join(alvo, 'cliente/_headers'), { force:true }); const cab = path.join(alvo, '_headers'); writeFileSync(cab, readFileSync(cab, 'utf8').replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'").replace(/connect-src [^;]*/, "connect-src 'self'"));
+rmSync(path.join(alvo, 'cliente/_headers'), { force:true }); const cab = path.join(alvo, '_headers'); writeFileSync(cab, readFileSync(cab, 'utf8').replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'").replace(/connect-src [^;]*/, "connect-src 'self'; frame-src 'self'").replace("frame-ancestors 'none'", "frame-ancestors 'self'").replace(/^ *X-Frame-Options.*\n/m, ''));
+/* ícones de instalação e estampas que a demonstração não mostra */
+for (const d of ['marca', 'cliente/marca']) for (const m of ['basalto', 'vitalis']) for (const f of readdirSync(path.join(alvo, d, m))) if (/^(social|icon-.*)\.png$|^favicon\.ico$|^linhas-|cobogo-(clara|noite)/.test(f) || (d.startsWith('cliente') && f === 'apple-touch-icon.png')) rmSync(path.join(alvo, d, m, f));
 let n = 0, b = 0; (function anda(d) { for (const f of readdirSync(d)) { const s = statSync(path.join(d, f)); s.isDirectory() ? anda(path.join(d, f)) : (n++, b += s.size); } })(alvo);
 console.log(`dist/demo: ${n} arquivos, ${(b / 1048576).toFixed(1)} MB`);

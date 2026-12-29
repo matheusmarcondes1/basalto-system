@@ -19,6 +19,7 @@ window.MOTOR_DEMO = async () => {
   const como = (papel, claims, consulta, args) => db.transaction(async tx => { if (claims) await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(claims)]); await tx.exec('set local role ' + papel); return (await tx.query(consulta, args)).rows[0].r; });
   const publico = (acao, codigo, dados) => como('anon', null, 'select public.basalto_publico($1,$2,$3::jsonb) r', [acao, codigo, JSON.stringify(dados)]);
   /* a página do cliente é outra aba, sem banco próprio: pergunta a esta */
+  addEventListener('message', async ({ source, data:m }) => { if (m?.porta === 'basalto-demo' && [...document.querySelectorAll('.demo-porta iframe')].some(f => f.contentWindow === source)) source.postMessage({ id:m.id, r:await publico(m.acao, m.codigo, m.dados) }, '*'); });
   try { const c = new BroadcastChannel('basalto-demo'); c.onmessage = async ({ data:m }) => { if (m.pede) c.postMessage({ id:m.id, r:await publico(m.acao, m.codigo, m.dados) }); }; } catch (e) { /* sem canal: o link só abre aqui */ }
   return {
     pessoas:PESSOAS, atual:() => eu, trocar:id => { eu = id; },
@@ -27,5 +28,21 @@ window.MOTOR_DEMO = async () => {
     sessao:async () => ({}), sair:async () => {}
   };
 };
+/* a página do cliente abre por cima, num quadro: a página publicada não abre outra aba */
+function abrirPorta(url) {
+  const d = document.createElement('dialog'); d.className = 'demo-porta'; d.setAttribute('aria-label', 'Página do cliente');
+  d.innerHTML = '<div class="demo-porta-topo"><span>Assim o cliente vê, em outro endereço e sem conta.</span><button type="button" class="btn mini">Fechar</button></div><iframe title="Página do cliente"></iframe>';
+  d.querySelector('iframe').src = url; d.querySelector('button').onclick = () => d.close(); d.onclose = () => { d.remove(); if (typeof atualizar === 'function') atualizar(); }; document.body.append(d); d.showModal();
+}
+document.addEventListener('click', e => { const a = e.target.closest?.('a[href]'); if (a && a.href.startsWith(CONFIG.cliente) && !e.ctrlKey && !e.metaKey && e.button === 0) { e.preventDefault(); abrirPorta(a.href); } });
+/* publicada como artefato, a página só entrega arquivo pelo recurso de download */
+if (window.claude?.use) {
+  const arquivos = new Map(), criar = URL.createObjectURL.bind(URL), clicar = HTMLAnchorElement.prototype.click, pronto = window.claude.use('downloads').catch(() => null);
+  URL.createObjectURL = b => { const u = criar(b); arquivos.set(u, b); return u; };
+  HTMLAnchorElement.prototype.click = function () {
+    const b = this.download && arquivos.get(this.href), nome = this.download; if (!b) return clicar.call(this);
+    pronto.then(d => { if (!d) throw new Error('sem download'); return d.save({ filename:nome, data:b }); }).catch(x => { if (x?.code !== 'declined') NRO.recado('Aqui na demonstração este arquivo não pôde ser baixado.', { erro:true }); });
+  };
+}
 /* as migrações viajam num arquivo de script, porque a página publicada não faz fetch */
 const carregarSql = () => new Promise((ok, erro) => { const s = document.createElement('script'); s.src = 'demo/banco.js'; s.onload = () => ok(window.BANCO_DEMO); s.onerror = () => erro(new Error('O banco da demonstração não carregou.')); document.head.append(s); });

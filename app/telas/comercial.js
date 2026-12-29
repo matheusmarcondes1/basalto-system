@@ -65,10 +65,10 @@ FAZ.linkBriefing = (id, el) => fazer('briefing_link', { oportunidade_id:id, cont
 FAZ.revogarLink = (id, el) => fazer('link_revogar', { id }, { el, ok:'Link cancelado. Quem abrir verá que ele não vale mais.' });
 /* o cliente abre em outro aplicativo, com endereço próprio (cliente/) */
 const enderecoPublico = codigo => `${CONFIG.cliente}#${codigo}`;
-/* o código do link só aparece uma vez: o banco guarda apenas o resumo dele */
-function mostrarLink(codigo, titulo, texto) {
+/* o código do link só aparece uma vez: o banco guarda apenas o resumo dele. "conta": abrir vale como leitura do cliente */
+function mostrarLink(codigo, titulo, texto, { conta } = {}) {
   const url = enderecoPublico(codigo), fone = S.opp?.contatos?.[0]?.telefone;
-  NRO.folha({ titulo:`Link: ${titulo}`, subtitulo:'Copie agora. Por segurança, ele não aparece de novo.', persistente:true, corpoHtml:`<div class="recado-corpo">${esc(texto + url)}</div><div class="n-acoes" style="margin-top:16px">${bt('Copiar a mensagem', 'copiar', texto + url, 'solid', 'copiar')}${bt('Copiar só o link', 'copiar', url)}${fone ? `<a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://wa.me/${soDigitos(fone)}?text=${encodeURIComponent(texto + url)}">${ic('conversa')}Abrir no WhatsApp</a>` : ''}<a class="btn" href="#/p/${esc(codigo)}" data-fecha="">Ver como o cliente vê</a></div>`, peHtml:'<button type="button" class="btn" data-fecha="">Fechar</button>' });
+  NRO.folha({ titulo:`Link: ${titulo}`, subtitulo:'Copie agora. Por segurança, ele não aparece de novo.', persistente:true, corpoHtml:`<div class="recado-corpo">${esc(texto + url)}</div><div class="n-acoes" style="margin-top:16px">${bt('Copiar a mensagem', 'copiar', texto + url, 'solid', 'copiar')}${bt('Copiar só o link', 'copiar', url)}${fone ? `<a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://wa.me/${soDigitos(fone)}?text=${encodeURIComponent(texto + url)}">${ic('conversa')}Abrir no WhatsApp</a>` : ''}${conta && CONFIG.ambiente !== 'demonstração' ? '' : `<a class="btn" target="_blank" rel="noopener" href="${esc(url)}">Abrir a página do cliente</a>`}</div>${conta ? '<p class="n-guia">Abrir o link registra que o cliente viu. Para conferir, use o PDF.</p>' : ''}`, peHtml:'<button type="button" class="btn" data-fecha="">Fechar</button>' });
 }
 /* ---------- o briefing, preenchido pela equipe ---------- */
 const campoBriefing = (c, v) => ({ id:'b_' + c.chave, nome:c.rotulo + (c.minimo ? ' *' : ''), tipo:c.tipo === 'escolha' ? 'escolha' : c.tipo === 'varias' ? 'varias' : c.tipo === 'area' ? 'area' : 'texto', linhas:3, opcoes:c.tipo === 'escolha' ? [['', 'Escolha'], ...c.opcoes.map(x => [x, x]), ['Não sei', 'Não sei']] : c.opcoes?.map(x => [x, x]), valor:v });
