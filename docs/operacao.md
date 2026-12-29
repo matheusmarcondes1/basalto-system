@@ -39,7 +39,7 @@ node scripts/montar.mjs
 | `dist/sistema` | `panorama.basaltolabs.com` |
 | `dist/cliente` | `cliente.basaltolabs.com` e `cliente.vitalisarquitetura.com` |
 
-Cada publicação põe um carimbo no endereço dos arquivos (`?v=`), porque o domínio manda o navegador guardar arquivo por horas. Quem recarrega a página recebe a versão nova.
+Quem recarrega a página recebe a versão nova. Duas coisas garantem isso: cada publicação põe um carimbo no endereço dos arquivos (`?v=`), e no Cloudflare a regra de cache "Panorama", nas duas zonas, faz valer o `Cache-Control` do projeto. Sem a regra, o domínio manda o navegador guardar arquivo por quatro horas. Endereço novo do sistema entra nessa regra.
 
 São dois sites estáticos. Os cabeçalhos de segurança estão no arquivo `_headers` de cada um.
 
