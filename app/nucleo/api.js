@@ -9,6 +9,7 @@ const API = {
   motor: null,
   async iniciar() { if (!this.motor) this.motor = window.MOTOR_DEMO ? await window.MOTOR_DEMO() : motorSupabase(); return this.motor; }
 };
+const doPedido = async p => { const { data, error } = await p; if (error) throw Object.assign(new Error(error.message), { vencido:error.status >= 400 && error.status < 500 }); return data; };
 function motorSupabase() {
   if (!window.supabase) throw new Error('A biblioteca de conexão não carregou.');
   const sb = window.supabase.createClient(CONFIG.url, CONFIG.chave, { auth:{ persistSession:!ENTRADA, autoRefreshToken:!ENTRADA, detectSessionInUrl:!ENTRADA, storageKey:'basalto.sessao' } }); // na entrada a sessão não fica guardada: ela é do sistema
@@ -24,6 +25,13 @@ function motorSupabase() {
     trocarSenha: password => sb.auth.updateUser({ password }),
     receber: async s => { const { data, error } = await sb.auth.setSession(s); if (error) throw error; return data.session; },
     sair: () => sb.auth.signOut(),
+    /* o pedido de um assistente para agir em nome da pessoa */
+    oauth: {
+      ver: id => doPedido(sb.auth.oauth.getAuthorizationDetails(id)),
+      permitir: id => doPedido(sb.auth.oauth.approveAuthorization(id, { skipBrowserRedirect:true })).then(d => d?.redirect_url),
+      recusar: id => doPedido(sb.auth.oauth.denyAuthorization(id, { skipBrowserRedirect:true })).then(d => d?.redirect_url),
+      revogar: clientId => doPedido(sb.auth.oauth.revokeGrant({ clientId }))
+    },
     aoMudar: fn => sb.auth.onAuthStateChange((ev, s) => fn(ev, s))
   };
 }

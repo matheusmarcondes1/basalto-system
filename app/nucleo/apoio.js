@@ -70,6 +70,8 @@ const ESTADOS = {
   nota:{ rascunho:['rascunho', 'Para aprovar'], aprovada:['andamento2', 'Aprovada, falta emitir'], emitida:['aprovado', 'Emitida'], rejeitada:['recusado', 'Rejeitada'], cancelada:['cancelado', 'Cancelada'], substituida:['cancelado', 'Substituída'] },
   colaborador:{ ativo:['aprovado', 'Ativo'], afastado:['espera', 'Afastado'], desligado:['cancelado', 'Saiu'] },
   ausencia:{ pedida:['espera', 'Espera resposta'], aprovada:['aprovado', 'Aprovada'], recusada:['recusado', 'Recusada'], cancelada:['cancelado', 'Cancelada'] },
+  carga:{ aberta:['andamento2', 'Aberta'], encerrada:['aprovado', 'Encerrada'], descartada:['cancelado', 'Descartada'] },
+  linha_carga:{ nova:['rascunho', 'Por conferir'], pronta:['andamento2', 'Pronta'], igual:['aprovado', 'Já existe'], pendente:['espera', 'Precisa de você'], fora:['cancelado', 'De fora'], trazida:['aprovado', 'Trazida'] },
   folha:{ aberta:['andamento2', 'Aberta'], fechada:['aprovado', 'Fechada'] },
   parceria:{ convidado:['espera', 'Convidado'], em_andamento:['andamento2', 'Em andamento'], entregue:['aprovado', 'Entregue'], encerrado:['cancelado', 'Encerrado'] },
   mensagem:{ rascunho:['rascunho', 'Rascunho'], aguarda_aprovacao:['espera', 'Espera a sua aprovação'], aprovada:['andamento2', 'Aprovada'], enviada:['aprovado', 'Enviada'], falhou:['recusado', 'Falhou'], cancelada:['cancelado', 'Cancelada'], registrada:['aprovado', 'Registrada'] },

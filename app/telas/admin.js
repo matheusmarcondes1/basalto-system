@@ -3,9 +3,10 @@
    Quem entra e onde (Vitalis, Basalto ou as duas), as automações, os dados
    da empresa e a trilha.
    ============================================================ */
-TELAS.admin = async ([aba = 'acessos']) => {
-  const d = S.adm = await api('admin'), socia = pode('empresa_salvar'), l = [['acessos', 'Acessos', 'admin/acessos'], ['automacoes', 'Automações', 'admin/automacoes'], socia && ['empresa', 'Empresa', 'admin/empresa'], socia && ['trilha', 'Trilha', 'admin/trilha']].filter(Boolean);
-  return { titulo:'Administração', html:UI.cab({ titulo:'Administração', acoes:aba === 'acessos' && pode('convite_criar') ? bt('Convidar', 'convidarPessoa', undefined, 'solid', 'mais') : '' }) + abas(l, aba, 'Administração') + (ABA_ADM[aba] || ABA_ADM.acessos)(d) };
+TELAS.admin = async ([aba = 'acessos', id]) => {
+  const d = S.adm = await api('admin'), socia = pode('empresa_salvar'), l = [['acessos', 'Acessos', 'admin/acessos'], ['automacoes', 'Automações', 'admin/automacoes'], socia && ['empresa', 'Empresa', 'admin/empresa'], pode('cargas') && ['cargas', 'Trazer dados', 'admin/cargas'], socia && ['trilha', 'Trilha', 'admin/trilha']].filter(Boolean); let corpo;
+  if (aba === 'cargas') { await carregar('cargas'); corpo = await abaCargas(id); } else corpo = (ABA_ADM[aba] || ABA_ADM.acessos)(d);
+  return { titulo:'Administração', html:UI.cab({ titulo:'Administração', acoes:aba === 'acessos' && pode('convite_criar') ? bt('Convidar', 'convidarPessoa', undefined, 'solid', 'mais') : aba === 'cargas' && pode('conexoes') ? lk('Assistentes', L('assistentes'), 'ghost', 'agente') : '' }) + abas(l, aba, 'Administração') + corpo };
 };
 const AQUI = () => MARCAS[S.emp.chave].nome, onde = a => [S.emp.chave, ...a.outros].sort((x, y) => x < y ? 1 : -1).map(k => MARCAS[k].nome).join(' e ');
 const ABA_ADM = {

@@ -14,6 +14,8 @@ const CONFIG = {
      da empresa e trazem a pessoa para cá (nucleo/passagem.js). */
   sistema: 'https://panorama.basaltolabs.com/',
   entradas: { vitalis: 'https://panorama.vitalisarquitetura.com/' },
+  /* o endereço que o assistente usa (supabase/functions/basalto-mcp) */
+  mcp: 'https://swcflnemmjnrvbqbrguw.supabase.co/functions/v1/basalto-mcp',
   ambiente: 'homologação',
   assinatura: 'Basalto Labs'
 };

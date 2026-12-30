@@ -33,6 +33,9 @@ O que foi decidido na construção da versão 0.1, por quê, e o que ainda preci
 | 13º, férias e rescisão | O sistema registra os valores da contabilidade, não calcula | A regra depende do caso |
 | Nota fiscal | O sistema monta a declaração no leiaute nacional; emite pelo portal ou direto, com certificado | Funciona sem certificado, e melhora com ele |
 | Nota enviada sem resposta | Não volta, não cancela e só repete a mesma declaração | Evita duas notas para o mesmo serviço |
+| Dados que já existem | Entram por carga: o assistente envia, o banco ensaia, uma pessoa confirma | O assistente erra; ninguém deve descobrir isso com o dado já gravado |
+| Assistente | Cada pessoa conecta o seu, com prazo de até 90 dias e o papel dela. Uma porta só, que recusa ato de pessoa | Dá para tirar o acesso de um assistente sem mexer na conta |
+| Proposta antiga | Entra com o número e a data que já tinha, marcada como histórica | O que o cliente recebeu não muda |
 | Demonstração | As mesmas migrações rodando num Postgres no navegador | O que se vê é a regra de verdade, sem dado real |
 
 ## Processos da Basalto

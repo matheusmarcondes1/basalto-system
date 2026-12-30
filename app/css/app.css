@@ -22,6 +22,8 @@
 .n-item .n-estado{white-space:nowrap}
 .barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:var(--vao)}
 .n-secoes{flex-wrap:nowrap}
+.pontos{display:grid;gap:6px;margin:0;padding-left:18px;list-style:disc;color:var(--tinta-2)}
+.endereco{margin-top:12px}.endereco code{overflow-wrap:anywhere;min-width:0;flex:1 1 240px;padding:10px 12px;border:1px solid var(--linha);border-radius:var(--raio-p);background:var(--neutro-fundo)}
 
 /* formulário em folha */
 #f-form{display:grid;gap:16px}#f-form>[data-c]{min-width:0}

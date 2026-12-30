@@ -41,6 +41,8 @@ window.MOTOR_DEMO = async () => {
     /* a demonstração não fala com o emissor nacional */
     funcao:async (nome, corpo) => nome === 'basalto-acesso' ? cadastro(corpo) : corpo.acao === 'situacao' ? { status:'ok', certificado:false } : { status:'recusado', mensagem:'Na demonstração a nota não sai daqui. No sistema de verdade, ela vai ao emissor nacional.' },
     sessao:async () => eu ? { user:{ email:(await db.query('select email from auth.users where id = $1', [uid(eu)])).rows[0]?.email } } : null, sair:async () => {},
+    /* a permissão de um assistente de mentira, só para ver a tela */
+    oauth:{ ver:async id => ({ authorization_id:id, client:{ id:'assistente-da-demonstracao', name:'Claude' }, redirect_uri:'https://claude.ai/api/mcp/auth_callback', scope:'openid email' }), permitir:async () => null, recusar:async () => null, revogar:async () => ({}) },
     entrar:async email => { eu = (await db.query('select id from auth.users where lower(email) = lower($1)', [email])).rows[0]?.id; return eu ? { data:{ session:{} } } : { error:{ message:'Invalid login credentials' } }; }
   };
 };

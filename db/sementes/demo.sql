@@ -296,4 +296,21 @@ do $$ declare r record; v text; begin
     update basalto.propostas set numero = v where numero = r.numero; update basalto.condicoes_inicio set como = v where como = r.numero;
   end loop;
 end $$;
+-- a carga que um assistente deixou pronta: tudo inventado, com o que costuma não bater
+do $$ declare c uuid; begin
+  perform demo.api('marina', 'vitalis', 'conexao_autorizar', '{"cliente_id":"assistente-da-demonstracao","nome":"Claude","destino":"claude.ai","dias":30}');
+  c := (demo.api('marina', 'vitalis', 'carga_abrir', '{"nome":"Planilha de projetos","origem":"Planilha de controle, abas Clientes, Projetos e Contas"}') ->> 'id')::uuid; update basalto.cargas set via = 'Claude' where id = c;
+  perform demo.api('marina', 'vitalis', 'carga_enviar', jsonb_build_object('carga', c, 'linhas', '[
+    {"tipo":"cliente","chave":"aurora","dados":{"razao_social":"Clínica Aurora de Teste Ltda","nome_fantasia":"Clínica Aurora","papel":"final","situacao":"ativo"},"fonte":"Clientes, linha 2"},
+    {"tipo":"cliente","chave":"pomar","dados":{"razao_social":"Laboratório Pomar de Teste Ltda","papel":"final","situacao":"inativo"},"fonte":"Clientes, linha 3"},
+    {"tipo":"contato","chave":"aurora-1","dados":{"cliente":"aurora","nome":"Rita Exemplo","funcao":"Gerente","email":"rita@exemplo.invalid","decide":true},"fonte":"Clientes, linha 2, coluna F"},
+    {"tipo":"estabelecimento","chave":"aurora-sede","dados":{"cliente":"aurora","nome":"Sede","municipio":"Belo Horizonte","uf":"MG","area_m2":240},"fonte":"Clientes, linha 2, coluna H"},
+    {"tipo":"projeto","chave":"P-14","dados":{"nome":"Reforma da recepção","cliente":"aurora","estabelecimento":"aurora-sede","modalidade":"direto","fase":"estudo","situacao":"em_andamento"},"fonte":"Projetos, linha 14"},
+    {"tipo":"projeto","chave":"P-09","dados":{"nome":"Coleta do Pomar","cliente":"pomar","modalidade":"direto","fase":"obra pronta","situacao":"concluido"},"fonte":"Projetos, linha 9"},
+    {"tipo":"decisao","chave":"P-14-a","dados":{"projeto":"P-14","titulo":"Balcão com altura para cadeira de rodas","decidiu":"Rita Exemplo","motivo":"Atendimento a todos","em":"2026-03-10"},"fonte":"Projetos, linha 14, observações"},
+    {"tipo":"atividade","chave":"P-14-b","dados":{"titulo":"Conferir a medição da recepção","projeto":"P-14"},"fonte":"Projetos, linha 14, pendências"},
+    {"tipo":"lancamento","chave":"C-31","dados":{"descricao":"Entrada da reforma da recepção","natureza":"receita","categoria":"projeto","valor":1800,"pago_em":"2026-03-05","projeto":"P-14","cliente":"aurora"},"fonte":"Contas, linha 31"},
+    {"tipo":"lancamento","chave":"C-40","dados":{"descricao":"Plotagem","natureza":"despesa","categoria":"outros","valor":"a combinar","projeto":"P-14"},"fonte":"Contas, linha 40"}]'::jsonb));
+  perform demo.api('marina', 'vitalis', 'carga_conferir', jsonb_build_object('carga', c));
+end $$;
 drop schema demo cascade;

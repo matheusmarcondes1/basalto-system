@@ -6,6 +6,7 @@ Gestão das duas empresas num sistema só: **Vitalis** (arquitetura e engenharia
 |---|---|---|
 | Sistema | `app/` | Equipe e parceiros, com convite por e-mail. O acesso é a uma empresa, à outra ou às duas |
 | Porta do cliente | `cliente/` | Clientes, com um link individual e sem conta. Só responde briefing e aceita proposta |
+| Assistente | `supabase/functions/basalto-mcp` | O assistente de cada pessoa da equipe, com a permissão dela. Lê, prepara e traz o que já existe; não aprova, não envia e não paga |
 | Banco | `db/` | Postgres (Supabase), esquema `basalto`. O navegador só alcança duas funções |
 
 ## Rodar
@@ -34,7 +35,7 @@ Dentro de `testes/`:
 |---|---|
 | `npm run regras` | Nada proibido no repositório, RLS em toda tabela, nenhuma função interna aberta |
 | `npm run banco` | Permissões por papel, propostas, projetos, processos e dinheiro |
-| `npm run telas` | Todas as telas e botões, em 1440 e 390 px, com o banco cheio e vazio, e oito caminhos do começo ao fim |
+| `npm run telas` | Todas as telas e botões, em 1440 e 390 px, com o banco cheio e vazio, e os caminhos principais do começo ao fim |
 
 ## Ler antes de mudar
 

@@ -65,7 +65,7 @@ test('quem saiu e ainda tem acesso aparece na caixa', async () => {
 });
 test('dado de colaborador não sai pelo assistente', async () => {
   const { pessoa:p } = await import('../banco.mjs'); const robo = p(db, '00000000-0000-4000-8000-000000000001', { client_id:'assistente' }); const c = await um('select id from basalto.colaboradores limit 1');
-  assert.equal((await robo('colaborador', 'vitalis', { id:c.id })).status, 'recusado'); assert.equal((await robo('folha', 'vitalis')).status, 'recusado'); assert.ok(!('remuneracao' in (await robo('equipe', 'vitalis')).pessoas[0])); assert.equal((await robo('folha_mover', 'vitalis', {})).status, 'ato_humano');
+  assert.equal((await robo('colaborador', 'vitalis', { id:c.id })).status, 'recusado'); assert.equal((await robo('folha', 'vitalis')).status, 'recusado'); assert.equal((await robo('equipe', 'vitalis')).status, 'recusado'); assert.equal((await robo('folha_mover', 'vitalis', {})).status, 'ato_humano');
 });
 test('cargo e papel mudam pela equipe: cada empresa pela sociedade dela, e ninguém se tranca para fora', async () => {
   await db.exec('update basalto.colaboradores set registro = null');

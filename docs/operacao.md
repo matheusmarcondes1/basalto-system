@@ -119,6 +119,33 @@ Trazer o mesmo período de novo não duplica: vale o identificador do banco (FIT
 
 Para ler sozinho, um dia: um agregador do Open Finance entrega as linhas em `extrato_receber`, com `origem: "open_finance"`. Conferir continua sendo ato de uma pessoa.
 
+## Assistentes (MCP)
+
+O assistente lê, prepara e organiza em nome de quem o conectou, com o papel dessa pessoa. Aprovar, enviar, protocolar, pagar, mudar acesso e apagar são recusados no banco.
+
+1. A pessoa copia o endereço em **menu da conta › Assistentes** e o inclui como conector personalizado no assistente dela.
+2. O assistente a traz de volta ao Panorama. Ela entra, confere para onde a conexão volta, escolhe o prazo (7, 30 ou 90 dias) e permite.
+3. Em **Assistentes** ela vê o último uso, renova ou encerra. A sociedade vê e encerra as de todos.
+
+O que o banco garante, seja qual for o assistente: conexão vencida ou encerrada não passa; custo, margem, alíquota, Pix, dado fiscal, salário e CPF não saem; projeto sigiloso só aparece se a sociedade liberar ao conectar; há limite por hora (240 leituras e 60 escritas por ferramenta); tudo o que ele grava fica na trilha com o nome dele.
+
+A função é `supabase/functions/basalto-mcp`, publicada com a conferência de JWT desligada (ela mesma confere o token e só aceita sessão de assistente). Não usa chave de serviço nem segredo.
+
+No Supabase, em **Authentication**: servidor OAuth 2.1 ligado, com registro dinâmico; **Site URL** em `https://panorama.basaltolabs.com`; caminho de autorização `/oauth/consent`. O endereço do conector está em `app/nucleo/config.js` (`mcp`).
+
+## Trazer o que já existe
+
+1. Conecte o assistente e mostre a ele as planilhas, pastas e documentos. Peça: "Traga isto para o Panorama, na Vitalis", ou na Basalto.
+2. Ele abre uma carga, envia as linhas em lotes e pede ao banco para conferir. O banco ensaia tudo, desfaz e responde o que está pronto, o que já existe e o que não bate.
+3. Em **Administração › Trazer dados**, a sociedade corrige o que falta, deixa linhas de fora e aperta **Trazer**. Só uma pessoa faz isso, com a declaração de que nada veio de dentro de um órgão de vigilância sanitária.
+4. Ao encerrar a carga, o que não entrou é apagado da área de espera.
+
+Entram: clientes, contatos, unidades, parceiros, propostas, projetos, processos, pareceres, contratos mensais, lançamentos, documentos (o índice), decisões, atividades, compromissos, horas, ambientes técnicos, versões e chamados. Cada linha guarda de onde veio, e enviar de novo a mesma chave troca a linha, sem duplicar.
+
+Não entram: equipe (vai por convite), nota e extrato (vão pelo Financeiro), senha, assunto pessoal e o que foi visto por dentro de um órgão de vigilância sanitária.
+
+Até 600 linhas por carga. Para mais, abra outra.
+
 ## Antes de usar com dado real
 
 - [ ] Projeto Supabase próprio, com cópia de segurança diária e um teste de restauração

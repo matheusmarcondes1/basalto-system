@@ -22,7 +22,7 @@ const MENU = {
   ]
 };
 /* rota → arquivo da tela. "propostas" mora com o comercial. */
-const MODULOS = { '':'inicio', caixa:'caixa', trabalhos:'parceiros', atividades:'atividades', agenda:'agenda', comercial:'comercial', propostas:'propostas', clientes:'clientes', mensagens:'mensagens', projetos:'projetos', processos:'processos', conferencias:'processos', entregas:'entregas', chamados:'entregas', parceiros:'parceiros', horas:'horas', financeiro:'financeiro', equipe:'equipe', folha:'folha', indicadores:'indicadores', conhecimento:'conhecimento', admin:'admin', sobre:'inicio' };
+const MODULOS = { '':'inicio', caixa:'caixa', trabalhos:'parceiros', atividades:'atividades', agenda:'agenda', comercial:'comercial', propostas:'propostas', clientes:'clientes', mensagens:'mensagens', projetos:'projetos', processos:'processos', conferencias:'processos', entregas:'entregas', chamados:'entregas', parceiros:'parceiros', horas:'horas', financeiro:'financeiro', equipe:'equipe', folha:'folha', indicadores:'indicadores', conhecimento:'conhecimento', admin:'admin', assistentes:'assistentes', sobre:'inicio' };
 const PAI = { propostas:'comercial', conferencias:'projetos' };
 
 /* ---------- trilho e gaveta ---------- */
@@ -91,6 +91,7 @@ FAZ.conta = (_, el) => NRO.menu(el, [
   { linha:'Aparência', opcoes:[['claro', 'Claro'], ['escuro', 'Escuro'], ['sistema', 'Auto']], valor:NRO.temaEscolhido(), aoMudar:mudarTema }, '-',
   ...(API.motor.pessoas ? [{ titulo:'Ver como' }, ...API.motor.pessoas.map(p => ({ texto:p.nome, detalhe:p.papel, marcado:p.id === API.motor.atual(), fazer:() => { API.motor.trocar(p.id); recomecar(); } })), '-'] : []),
   ...(!S.eu.externo ? [{ texto:'Meu cadastro', icone:'pessoa', fazer:async () => { try { await carregar('cadastro'); await abrirMeuCadastro(); } catch (e) { NRO.recado(e.message, { erro:true }); } } }] : []),
+  ...(pode('conexoes') ? [{ texto:'Assistentes', icone:'agente', href:L('assistentes') }] : []),
   { texto:'Atalhos do teclado', icone:'ajuda', atalho:'?', fazer:atalhos }, { texto:'Sobre o sistema', icone:'info', href:L('sobre') },
   ...(API.motor.pessoas ? [] : [{ texto:'Trocar a senha', icone:'senha', fazer:() => FAZ.trocarSenha() }, { texto:'Sair', icone:'sair', fazer:async () => { await API.motor.sair(); location.hash = ''; location.reload(); } }])], { rotulo:'Sua conta' });
 function atalhos() { NRO.janela(`<h3>Atalhos do teclado</h3>${UI.pares([['Buscar ou criar', '<kbd>/</kbd> ou <kbd>Ctrl</kbd> <kbd>K</kbd>'], ['Nova atividade', '<kbd>N</kbd>'], ['Trocar de ambiente', '<kbd>G</kbd> depois <kbd>B</kbd> ou <kbd>V</kbd>'], ['Caixa', '<kbd>G</kbd> depois <kbd>C</kbd>'], ['Esta lista', '<kbd>?</kbd>']])}<div class="n-acoes"><button type="button" class="btn" data-fecha="">Fechar</button></div>`); }
@@ -107,7 +108,7 @@ const carregar = nome => carregados[nome] ||= new Promise((ok, erro) => { const 
 const biblioteca = src => carregados[src] ||= new Promise((ok, erro) => { const s = document.createElement('script'); s.src = comVersao(src); s.onload = ok; s.onerror = () => { delete carregados[src]; erro(new Error('Uma parte do sistema não carregou.')); }; document.head.append(s); });
 let vez = 0;
 async function navegar() {
-  if (/^#convite=/.test(location.hash)) return location.reload(); // link de convite aberto com o sistema já na tela
+  if (/^#(convite|autorizar)=/.test(location.hash)) return location.reload(); // link de convite ou de permissão aberto com o sistema já na tela
   if (!S.sessao?.empresas?.length) return; // sem acesso: fica a tela do convite
   const r = rota(), emp = S.sessao.empresas.find(e => e.chave === r.emp);
   if (!emp) { const u = S.sessao.empresas.find(e => e.chave === lido('bs.ambiente')) || S.sessao.empresas[0]; history.replaceState(null, '', `#/${u.chave}`); return navegar(); }

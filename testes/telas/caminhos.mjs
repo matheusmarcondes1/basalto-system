@@ -1,5 +1,5 @@
 // Caminhos inteiros, do jeito que a pessoa faz. Cada um abre o seu navegador e o seu banco.
-// uso: node telas/caminhos.mjs [dinheiro|equipe|cadastro|convite|parecer|versao|proposta|briefing|orgao]
+// uso: node telas/caminhos.mjs [dinheiro|equipe|cadastro|convite|parecer|versao|proposta|briefing|orgao|carga|assistente]
 import assert from 'node:assert/strict'; import { writeFile, mkdir } from 'node:fs/promises'; import path from 'node:path'; import { abrir, servidor, raiz } from './apoio.mjs';
 const PDFS = path.join(raiz, 'dist/pdf-teste'), folha = 'dialog[open]:not(#paleta)';
 const preencher = async (p, v) => { for (const [k, x] of Object.entries(v)) { const c = p.locator(`${folha} #f-${k}`); if (typeof x === 'boolean') await c.setChecked(x); else if (await c.evaluate(e => e.tagName) === 'SELECT') await c.selectOption(x); else await c.fill(x); } };
@@ -8,6 +8,23 @@ const texto = (p, s = '#main') => p.locator(s).innerText();
 const baixar = async (p, clique, nome) => { const [d] = await Promise.all([p.waitForEvent('download', { timeout:20000 }), clique()]); await mkdir(PDFS, { recursive:true }); const f = path.join(PDFS, nome); await d.saveAs(f); return f; };
 const foto = async (p, nome) => { if (process.env.FOTOS) { await p.waitForTimeout(250); await p.screenshot({ path:path.join(process.env.FOTOS, `${nome}.png`), fullPage:true }); } };
 const CAMINHOS = {
+  // o que o assistente trouxe: a pessoa corrige, confirma e encontra no lugar certo
+  async carga({ p, ir }) {
+    await ir('#/vitalis/admin/cargas'); await foto(p, 'cargas'); await p.click('text=Planilha de projetos'); await p.waitForSelector('#main >> text=Todas as linhas'); assert.match(await texto(p), /Fase: opção desconhecida: obra pronta/); await foto(p, 'carga');
+    await p.locator('#main .n-item').filter({ hasText:'Coleta do Pomar' }).locator('text=Corrigir').click(); await p.waitForSelector(`${folha} #f-fase`); assert.match(await texto(p, folha), /Veio: obra pronta/); assert.match(await texto(p, `${folha} #f-situacao`), /Concluído/); await preencher(p, { fase:await p.evaluate(() => S.emp.dominios.fase.at(-1).chave) }); await salvar(p); await p.waitForSelector('text=A linha está pronta');
+    await p.locator('#main .n-item').filter({ hasText:'Plotagem' }).locator('text=Corrigir').click(); await p.waitForSelector(`${folha} #f-valor`); assert.equal(await p.inputValue(`${folha} #f-valor`), ''); await preencher(p, { valor:'85,50', vence_em:'2026-04-10' }); await salvar(p); await p.waitForSelector('#main >> text=Trazer as 10 prontas'); assert.ok(!(await texto(p)).includes('Corrigir'));
+    await p.click('text=Trazer as 10 prontas'); await p.waitForSelector(`${folha} #f-declaro`); await foto(p, 'trazer'); await p.click(`${folha} #f-ok`); await p.waitForFunction(() => document.querySelector('#f-declaro-er')?.textContent.includes('vigilância')); await p.check(`${folha} #f-declaro`); await salvar(p); await p.waitForSelector('text=10 linhas trazidas');
+    const achou = await p.evaluate(async () => { const c = (await api('clientes')).clientes.find(c => c.nome_fantasia === 'Clínica Aurora' || c.nome === 'Clínica Aurora'), j = (await api('projetos')).projetos.find(x => x.nome === 'Reforma da recepção'), f = (await api('financeiro')).lancamentos.filter(l => l.projeto === j.codigo); return { c:!!c, j:j.codigo, f:f.map(l => `${l.situacao} ${+l.valor}`).sort() }; }); assert.ok(achou.c && achou.j); assert.deepEqual(achou.f, ['a_vencer 85.5', 'pago 1800']);
+    await ir('#/vitalis/projetos/' + achou.j); assert.match(await texto(p), /Reforma da recepção/); await ir('#/vitalis/admin/cargas'); await p.click('text=Planilha de projetos'); await p.click('#main >> text=Encerrar'); await p.click('dialog[open] .btn >> text=Encerrar'); await p.waitForSelector('text=Carga encerrada'); assert.ok(!(await p.locator('#main >> text=Conferir de novo').count()));
+  },
+  // a permissão do assistente: por prazo, com o papel de quem permite, e com volta
+  async assistente({ p, ir }) {
+    await p.click('#lt-conta'); await p.click('text=Assistentes'); await p.waitForSelector('#main h1 >> text=Assistentes'); await foto(p, 'assistentes'); await p.click('text=Encerrar'); await p.click('dialog[open] .btn >> text=Encerrar'); await p.waitForSelector('#main >> text=Encerrado em');
+    await p.click('text=Ver a tela de permissão'); await p.waitForSelector('text=Conectar Claude'); await foto(p, 'permissao'); assert.match(await texto(p, '#fora'), /claude\.ai/); await p.selectOption('#f-dias', '7'); await p.click('#fora [type=submit]'); await p.waitForSelector('#fora >> text=Pronto'); await p.click('text=Abrir o Panorama'); await p.waitForSelector('#main >> text=/Vale até/');
+    const c = await p.evaluate(async () => (await api('conexoes')).conexoes.find(c => c.minha)); assert.ok(Math.abs(new Date(c.vence_em) - Date.now() - 7 * 864e5) < 6e5 && !c.sigilosos); await p.click('text=Renovar'); await p.waitForSelector(folha); await salvar(p); await p.waitForSelector('text=Renovado');
+    await p.evaluate(() => FAZ.verPedido()); await p.waitForSelector('text=Conectar Claude'); await p.click('#fora >> text=Recusar'); await p.waitForSelector('#fora h1 >> text=Pronto');
+    await p.evaluate(async () => { API.motor.trocar(4); location.hash = ''; await recomecar(); }); await p.waitForSelector('#app:not([hidden])'); await p.click('#lt-conta'); assert.equal(await p.locator('.n-menu >> text=Assistentes').count(), 0); await p.keyboard.press('Escape'); await p.evaluate(async () => { await carregar('assistentes'); await FAZ.verPedido(); }); await p.waitForSelector('text=O seu papel não conecta assistente'); assert.equal(await p.locator('#fora [type=submit]').count(), 0);
+  },
   // o que se cadastra aparece nos formulários na hora, sem recarregar a página
   async orgao({ p, ir }) {
     await ir('#/vitalis/projetos'); await p.click('#main >> text=Novo projeto'); await p.waitForSelector(folha); assert.doesNotMatch(await texto(p, `${folha} #f-orgao_id`), /Prefeitura de Teste/); await p.keyboard.press('Escape');

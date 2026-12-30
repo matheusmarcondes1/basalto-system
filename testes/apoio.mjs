@@ -5,6 +5,8 @@ export const uid = n => `00000000-0000-4000-8000-00000000000${n}`;
 export const PDF = Buffer.from('%PDF-1.4\n' + '% documento de teste\n'.repeat(60) + '%%EOF\n').toString('base64');
 export async function mundo() {
   const db = await subir({ demo:true }), u = (n, o) => pessoa(db, uid(n), o), um = async (sql, p) => (await db.query(sql, p)).rows[0], todos = async (sql, p) => (await db.query(sql, p)).rows;
+  // os assistentes que os testes usam já entram autorizados
+  await db.exec(`insert into basalto.conexoes (registro, cliente_id, nome, vence_em) select registro, c, 'Assistente de teste', now() + interval '30 days' from basalto.membros, unnest(array['x', 'assistente', 'conector-de-teste']) c`);
   // chama e exige que dê certo, ou que recuse
   const ok = async (n, e, acao, d = {}) => { const r = await u(n)(acao, e, d); assert.equal(r.status, 'ok', `${acao}: ${JSON.stringify(r).slice(0, 300)}`); return r; };
   const nao = async (n, e, acao, d = {}, padrao, status = 'recusado') => { const r = await u(n)(acao, e, d); assert.equal(r.status, status, `${acao} deveria ser ${status}: ${JSON.stringify(r).slice(0, 300)}`); if (padrao) assert.match(r.mensagem || '', padrao); return r; };

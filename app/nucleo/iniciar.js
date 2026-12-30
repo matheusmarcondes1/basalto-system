@@ -13,9 +13,12 @@ async function iniciar() {
   if (!(await API.motor.sessao())) { if (PASSAGEM.veioDe && !PASSAGEM.carta && await PASSAGEM.pedir(PASSAGEM.veioDe)) return; telaEntrar(); if (PASSAGEM.falhou) $('#e-geral').innerHTML = UI.nota('aviso', 'A entrada não se completou. Entre por aqui.'); return; }
   await recomecar();
 }
+/* o pedido de um assistente fica no endereço até a pessoa entrar e decidir */
+const pedidoNoEndereco = () => location.hash.match(/^#autorizar=([\w-]{8,128})$/)?.[1];
 async function recomecar() {
   try { const r = await api('sessao', {}, null); S.sessao = r; S.eu = r.eu; } catch (e) { return semCasca(UI.vazio({ titulo:'Não foi possível entrar', texto:e.message })); }
   if (!S.sessao.empresas?.length) return telaConvite();
+  if (pedidoNoEndereco() && !ENTRADA) { await carregar('assistentes'); return telaAutorizar(pedidoNoEndereco()); }
   if (S.eu?.falta && !S.depois) { await carregar('cadastro'); return telaCadastro(); }
   S.emp = null; await navegar();
 }
