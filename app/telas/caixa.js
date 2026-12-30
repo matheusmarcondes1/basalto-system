@@ -10,7 +10,6 @@
      #/<emp>/caixa/feitos     o que já foi resolvido por aqui
    ============================================================ */
 const CX = { sel:null, dados:null };
-const LARGA = matchMedia('(min-width:1081px)');
 TELAS.caixa = async ([sec = 'tudo']) => {
   await carregar('inicio'); const d = await api('caixa'); CX.dados = d; CX.sec = sec; contar(d.itens);
   const por = { tudo:d.itens.filter(i => i.grupo !== 'avisos'), fazer:d.itens.filter(i => i.grupo === 'fazer'), decidir:d.itens.filter(i => i.grupo === 'decidir'), avisos:d.itens.filter(i => i.grupo === 'avisos') };
@@ -34,7 +33,7 @@ async function detalheCaixa() {
   const pe = extra => `<div class="n-acoes" style="margin-top:20px">${extra ?? botaoCaixa(i, 'solid')}${i.ato ? lk('Abrir', L(i.href)) : ''}${bt('Lembrar depois', 'adiarCaixa', i.id, 'ghost', 'relogio')}</div>`;
   el.innerHTML = topo + UI.esqueleto(2); const eu = i.id, [mod, id] = i.href.split('/'); let miolo = '', botoes;
   try {
-    if (mod === 'mensagens') { const m = (await api('mensagens')).mensagens.find(x => x.id === id); if (m) { miolo = UI.pares([['Para', esc([m.contato, m.canal === 'whatsapp' ? fmtFone(m.para) : m.para].filter(Boolean).join(', '))], ['Por', nomeDom('canal', m.canal) || (m.canal === 'whatsapp' ? 'WhatsApp' : 'E-mail')], ['Assunto', m.canal === 'email' ? esc(m.assunto || '') : '']]) + `<div class="recado-corpo" style="margin-top:12px">${esc(m.corpo)}</div>`; botoes = pode('mensagem_decidir') ? bt('Aprovar', 'aprovarNaCaixa', m.id, 'confirma') + lk('Editar', L('mensagens/' + m.id)) : lk('Abrir', L('mensagens/' + m.id), 'solid'); } }
+    if (mod === 'mensagens') { const m = (await api('mensagens')).mensagens.find(x => x.id === id); if (m) { miolo = (m.falha ? UI.nota('erro', `<b>Não saiu.</b> ${esc(m.falha)}`) : '') + UI.pares([['De', esc(m.de || '')], ['Para', esc([m.contato, m.canal === 'whatsapp' ? fmtFone(m.para) : m.para].filter(Boolean).join(', '))], ['Por', m.canal === 'whatsapp' ? 'WhatsApp' : 'E-mail'], ['Assunto', m.canal === 'email' ? esc(m.assunto || '') : '']]) + `<div class="recado-corpo" style="margin-top:12px">${esc(m.corpo)}</div>`; await carregar('mensagens'); botoes = pode('mensagem_decidir') ? botaoAprovar(m) + lk('Editar', L('mensagens/' + m.id)) : lk('Abrir', L('mensagens/' + m.id), 'solid'); } }
     else if (mod === 'atividades') { const a = await api('atividade', { codigo:id }); miolo = UI.pares([['Projeto', a.atividade.projeto ? `<a href="${L('projetos/' + a.atividade.projeto)}">${esc(a.atividade.projeto_nome)}</a>` : ''], ['Situação', est('atividade', a.atividade.estado)], ['Prazo', a.atividade.prazo ? prazoHtml(a.atividade.prazo) : ''], ['Estimativa', a.atividade.estimativa_min ? fmtH(a.atividade.estimativa_min) : '']]) + (a.atividade.descricao ? `<div style="margin-top:12px">${paragrafos(a.atividade.descricao)}</div>` : ''); botoes = bt('Concluir', 'concluirNaCaixa', id, 'confirma') + lk('Abrir', L(i.href)); }
     else if (mod === 'projetos') { const p = (await api('projeto', { codigo:id })).projeto; miolo = UI.pares([['Situação', est('situacao', p.situacao)], ['Fase', esc(nomeDom('fase', p.fase))], ['Próximo passo', esc(p.proximo_passo || 'Não definido')], ['Até', p.proximo_em ? prazoHtml(p.proximo_em) : ''], ['Responsável', esc(p.responsavel_nome || '')]]); }
     else if (mod === 'processos') { const p = (await api('processo', { id })).processo; miolo = UI.pares([['Órgão', esc(p.orgao)], ['Protocolo', esc(p.protocolo || '')], ['Situação', est('processo', p.estado)], ['Protocolado em', fmtD(p.protocolado_em)], ['Última consulta', fmtD(p.ultima_consulta)], ['Responder até', p.responde_ate ? prazoHtml(p.responde_ate) : ''], ['Exigências', p.exigencias?.total ? `${p.exigencias.abertas} abertas de ${p.exigencias.total}` : ''], ['Portal', linkFora(p.portal_url, 'Abrir o portal do órgão')]]); }
@@ -45,5 +44,4 @@ async function detalheCaixa() {
   } catch (e) { miolo = ''; }
   if (CX.sel === eu && $('#cx-det')) $('#cx-det').innerHTML = topo + miolo + pe(botoes);
 }
-FAZ.aprovarNaCaixa = (id, el) => fazer('mensagem_decidir', { ato:'enviada', id }, { el, ok:'Registrada como enviada. Confira no aplicativo.', depois:async () => { await carregar('mensagens'); const m = (await api('mensagens')).mensagens.find(x => x.id === id); if (m) abrirCanal(m); } });
 FAZ.concluirNaCaixa = (codigo, el) => fazer('atividade_mover', { codigo, estado:'concluida' }, { el, ok:`${codigo} concluída.` });

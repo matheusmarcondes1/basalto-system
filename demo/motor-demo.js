@@ -27,11 +27,11 @@ window.MOTOR_DEMO = async () => {
     const { atender } = await import(new URL('demo/acesso.js', document.baseURI).href); let link = null;
     const auth = async (met, cam, c) => { if (met === 'PUT') return db.query('update auth.users set email = $1 where id = $2', [c.email, cam.split('/').pop()]); const id = crypto.randomUUID(); await db.query('insert into auth.users (id, email) values ($1,$2)', [id, c.email]); PESSOAS.push({ id, nome:c.email, papel:'Entrou agora, por convite' }); };
     const cf = async (met, cam, c) => {
-      const id = cam.split(/[/?]/).pop(); if (cam.startsWith('/zones?')) return [{ id:'z', account:{ id:'c' } }]; if (cam.endsWith('/sending/send')) { link = c.text.match(/http\S+/)[0]; return {}; }
+      const id = cam.split(/[/?]/).pop(); if (cam.startsWith('/zones?')) return [{ id:'z', account:{ id:'c' } }]; if (cam.endsWith('/sending/send')) { if (corpo.acao !== 'enviar_mensagem') link = c.text.match(/http\S+/)[0]; return /^recusa@/.test(c.to) ? { permanent_bounces:[c.to] } : {}; }
       if (cam.includes('/addresses')) { if (met === 'POST') { const d = { id:'d' + ++nuvem.n, email:c.email, em:Date.now() }; Object.defineProperty(d, 'verified', { get() { return Date.now() - this.em > 6000; } }); nuvem.enderecos.push(d); return d; } if (met === 'DELETE') { nuvem.enderecos = nuvem.enderecos.filter(d => d.id !== id); return {}; } return cam.includes('?') ? nuvem.enderecos.filter(d => d.verified === cam.includes('verified=true')) : nuvem.enderecos.find(d => d.id === id); }
       if (met === 'GET') return nuvem.regras; if (met === 'POST') { const r = { id:'r' + ++nuvem.n, ...c }; nuvem.regras.push(r); return r; } nuvem.regras = nuvem.regras.filter(r => r.id !== id); return {};
     };
-    const r = await atender(corpo, { banco:chamar, servico:(a, d) => como('service_role', null, 'select public.basalto_servico($1,$2::jsonb) r', [a, JSON.stringify(d)]), auth, cf, sistema:CONFIG.sistema, remetente:'convite@exemplo.invalid' });
+    const r = await atender(corpo, { banco:chamar, servico:(a, d) => como('service_role', null, 'select public.basalto_servico($1,$2::jsonb) r', [a, JSON.stringify(d)]), auth, cf, sistema:CONFIG.sistema, remetente:'panorama@exemplo.invalid' }); if (corpo.acao === 'enviar_mensagem' && r.status === 'ok') r.motivo = 'demo';
     return link ? { status:'ok', enviado:false, link, motivo:'demo' } : r;
   };
   window.verComoConvidada = async link => { eu = null; Object.assign(S, { sessao:null, emp:null, eu:null, depois:false }); await carregar('cadastro'); await telaConvidada(link.split('=').pop()); };

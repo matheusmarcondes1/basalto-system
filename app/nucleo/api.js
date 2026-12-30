@@ -46,10 +46,10 @@ async function api(acao, dados = {}, empresa = S.emp?.chave ?? null) {
   if (NA_SESSAO.includes(acao)) await renovarSessao();
   return r;
 }
-/* a função basalto-acesso: convite por e-mail, conta e endereço da casa */
+/* a função basalto-acesso: convite por e-mail, conta, endereço da casa e mensagem ao cliente */
 async function acesso(acao, dados = {}) {
   let r; try { r = await API.motor.funcao('basalto-acesso', { acao, empresa:S.emp?.chave ?? S.sessao?.empresas?.[0]?.chave ?? null, ...dados }); }
-  catch (e) { console.warn('basalto-acesso', acao, e?.message); throw new Recusa({ status:'rede', mensagem:'O serviço de cadastro não respondeu. Tente de novo em instantes.' }); }
+  catch (e) { console.warn('basalto-acesso', acao, e?.message); throw new Recusa({ status:'rede', mensagem:'O serviço não respondeu. Atualize a página e confira antes de tentar de novo.' }); }
   if (r?.status !== 'ok') throw new Recusa(r || {}); return r;
 }
 /* a sessão leva as listas que os formulários usam (órgãos, pessoas, dados da empresa, papéis).

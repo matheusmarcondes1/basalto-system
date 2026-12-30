@@ -32,7 +32,7 @@ async function novoDoc(chave, { titulo, codigo }) {
 }
 const base64Do = d => d.output('datauristring').split('base64,')[1];
 const parcelaTxt = p => { const n = p.nome || GATILHO[p.gatilho] || ''; return `${p.percentual}% ${n[0]?.toLowerCase() || ''}${n.slice(1)}`; };
-const peDaCasa = (e = S.emp) => { const x = e.dados || {}; return [e.razao_social || e.nome, e.documento ? 'CNPJ ' + fmtDoc(e.documento) : '', x.email, MARCAS[e.chave].site].filter(Boolean).join('  ·  '); };
+const peDaCasa = (e = S.emp) => { const x = e.dados || {}; return [e.razao_social || e.nome, e.documento ? 'CNPJ ' + fmtDoc(e.documento) : '', x.email_clientes || x.email, MARCAS[e.chave].site].filter(Boolean).join('  ·  '); };
 
 /* ---------- a proposta, na ordem que o cliente já conhece ---------- */
 async function pdfProposta(p) {

@@ -44,13 +44,29 @@ Cada domínio diz quem cria o endereço. `basaltolabs.com` passa pelo Cloudflare
 
 A função `basalto-acesso` (`supabase/functions/basalto-acesso`) é publicada com `verify_jwt` desligado, porque quem cria a conta ainda não tem sessão. Ela confere a sessão ou o código do convite em cada pedido.
 
-1. No Cloudflare, crie um token em **Manage Account › Account API Tokens** com: Conta › Email Routing Addresses › Edit; Conta › Email Sending › Edit; Zona › Email Routing Rules › Edit; Zona › Zone › Read. Limite a zona a `basaltolabs.com`.
+1. No Cloudflare, crie um token em **Manage Account › Account API Tokens** com: Conta › Email Routing Addresses › Edit; Conta › Email Sending › Edit; Zona › Email Routing Rules › Edit; Zona › Zone › Read. Os recursos de zona são `basaltolabs.com` e `vitalisarquitetura.com`; os de conta, a conta que tem os dois domínios.
 2. No Supabase, em **Edge Functions › Secrets**, guarde como `PANORAMA_CLOUDFLARE_TOKEN`. O token não passa por conversa, arquivo nem commit.
-3. O domínio de envio precisa estar em **Email Service › Email Sending**. O remetente é `convite@basaltolabs.com` (`PANORAMA_REMETENTE` muda).
+3. Cadastre os dois domínios em **Email Service › Email Sending**. Só o envio: na Vitalis, não ligue o Email Routing, que troca os registros MX e derruba as caixas do Google. Se o domínio ainda não tem registro DMARC, o Cloudflare cria um que manda recusar o que não estiver assinado; antes de aceitar, confira se o site e os outros serviços que mandam e-mail por esse domínio assinam as mensagens.
 
-Sem o token, o convite continua funcionando: a tela mostra o link para copiar. Só o endereço `@basaltolabs.com` espera.
+Sem o token, o convite continua funcionando: a tela mostra o link para copiar. O endereço `@basaltolabs.com` espera, e a mensagem ao cliente abre no e-mail de quem aprovou.
 
 Para "Esqueci a senha" chegar bem, use o mesmo envio no Supabase, em **Authentication › SMTP**: servidor `smtp.mx.cloudflare.net`, porta 465, usuário `api_token`, senha com um token que só tenha Email Sending › Edit.
+
+O remetente do Supabase também é `panorama@basaltolabs.com`, com o nome Panorama.
+
+### De quem sai cada mensagem
+
+| Mensagem | Sai de | Onde muda |
+|---|---|---|
+| Convite, aviso de e-mail trocado, "Esqueci a senha" | `panorama@basaltolabs.com` | `PANORAMA_REMETENTE` na função; SMTP no Supabase |
+| E-mail ao cliente da Vitalis | `clientes@vitalisarquitetura.com` | Administração › Empresa |
+| E-mail ao cliente da Basalto Labs | `cliente@basaltolabs.com` | Administração › Empresa |
+| E-mail a órgão ou a quem não é cliente | O e-mail de quem aprovou | Abre no programa da pessoa |
+| WhatsApp | O número de quem aprovou | Abre no aplicativo |
+
+O e-mail ao cliente sai quando alguém da sociedade lê e clica em **Aprovar e enviar**. Se não sair, a mensagem volta para **Esperando você** com o motivo. O mesmo endereço aparece na página do cliente e no rodapé dos documentos.
+
+Enviar não cria caixa. Para as respostas chegarem, `clientes@vitalisarquitetura.com` precisa existir no Google (caixa, apelido ou grupo), e `cliente@` e `panorama@basaltolabs.com` precisam de um redirecionamento em **Email Routing**, no Cloudflare.
 
 ## Publicar
 
@@ -150,6 +166,7 @@ Até 600 linhas por carga. Para mais, abra outra.
 
 - [ ] Projeto Supabase próprio, com cópia de segurança diária e um teste de restauração
 - [ ] Verificação de e-mail e proteção contra senha vazada ligadas no Auth
+- [ ] As respostas de `clientes@vitalisarquitetura.com`, `cliente@basaltolabs.com` e `panorama@basaltolabs.com` chegam em alguém
 - [ ] Envio de e-mail próprio no Auth (o padrão do Supabase tem limite baixo; veja Cadastro por e-mail)
 - [ ] Repositório privado
 - [ ] Salário, CPF e certificado da empresa só no banco de produção

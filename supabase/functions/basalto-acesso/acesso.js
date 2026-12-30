@@ -24,24 +24,35 @@ const carta = ({ nome, assunto, texto, botao, link, fim }) => {
 };
 export const mensagem = ({ nome, por, empresas, link }) => { const onde = empresas.map(e => e.nome).join(' e ');
   return carta({ nome, assunto:`Seu acesso ao Panorama, ${onde}`, texto:`${por || 'A sociedade'} chamou você para o Panorama, o sistema de gestão da ${onde}.`, botao:'Criar a minha conta', link, fim:'O link é só seu, vale 7 dias e uma vez. Se você não esperava esta mensagem, ignore.' }); };
+/* o texto é o que a pessoa leu, sem moldura nem assinatura a mais. Só endereço https vira link */
+export const aoCliente = ({ assunto, corpo }) => ({ subject:assunto, text:corpo, html:`<!DOCTYPE html><html lang="pt-BR"><body style="margin:0;padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#1a1a1a"><div style="max-width:600px">${esc(corpo).replace(/https:\/\/[^\s<]*[^\s<.,;:!?)]/g, u => `<a href="${u}">${u}</a>`).replace(/\r?\n/g, '<br>')}</div></body></html>` });
 const mudou = (nome, login, link) => carta({ nome, assunto:'O seu e-mail de entrar no Panorama mudou', texto:`A partir de agora, entre com ${login}. A senha é a mesma.`, botao:'Abrir o Panorama', link, fim:'Se algo não abrir, fale com quem administra.' });
 
 export async function atender({ acao, empresa, ...p }, { banco, servico, auth, cf, sistema, remetente }) {
   const ok = d => ({ status:'ok', ...d }), pede = async (a, d) => { const r = await banco(a, empresa, d); if (r.status !== 'ok') throw Object.assign(new Aviso(r.mensagem || 'O seu acesso não permite isto.', r.campo), { status:r.status }); return r; };
   const grava = async (a, d) => { const r = await servico(a, d); if (r.status !== 'ok') throw new Error(`servico ${a}: ${r.status}`); return r; };
   const trocarLogin = (usuario, email) => auth('PUT', `/admin/users/${usuario}`, { email, email_confirm:true });
-  const enviar = async (para, onde, carta, extra = {}) => { const { conta } = await zona(cf, remetente.split('@')[1]); return cf('POST', `/accounts/${conta}/email/sending/send`, { to:para, from:{ address:remetente, name:onde ? `Panorama, ${onde}` : 'Panorama' }, ...extra, ...carta }); };
+  /* a equipe recebe do endereço do sistema; o cliente, do endereço de clientes da empresa. A conta do Cloudflare é uma só */
+  const mandar = async (para, from, carta) => { const { conta } = await zona(cf, remetente.split('@')[1]), r = await cf('POST', `/accounts/${conta}/email/sending/send`, { to:para, from, ...carta }); return !(r?.permanent_bounces?.length || r?.suppressed_recipients?.length); };
+  const enviar = (para, onde, carta) => mandar(para, { address:remetente, name:onde ? `Panorama, ${onde}` : 'Panorama' }, carta);
   /* o e-mail de entrar mudou pela mão de outra pessoa: quem entra precisa saber */
-  const avisar = async (nome, para, login) => { if (!cf) return false; try { const r = await enviar(para, '', mudou(nome, login, sistema)); return !(r?.permanent_bounces?.length || r?.suppressed_recipients?.length); } catch (e) { console.error('aviso', e.message); return false; } };
+  const avisar = async (nome, para, login) => { if (!cf) return false; try { return await enviar(para, '', mudou(nome, login, sistema)); } catch (e) { console.error('aviso', e.message); return false; } };
   const FAZ = {
     /* quem administra manda, ou manda de novo, o link. Sem envio ligado, o link volta para ela copiar */
     async convidar() {
       const c = await pede('convite_link', { id:p.id }), link = `${sistema}#convite=${c.codigo}`; if (!cf) return ok({ enviado:false, link, motivo:'sem_envio' });
       try {
-        const contato = c.empresas.length === 1 ? c.empresas[0].contato : null, r = await enviar(c.email, c.empresas.map(e => e.nome).join(' e '), mensagem({ ...c, link }), contato ? { reply_to:contato } : {});
-        if (r?.permanent_bounces?.length || r?.suppressed_recipients?.length) return ok({ enviado:false, link, motivo:'recusado' });
+        if (!await enviar(c.email, c.empresas.map(e => e.nome).join(' e '), mensagem({ ...c, link }))) return ok({ enviado:false, link, motivo:'recusado' });
       } catch (e) { console.error('convite', e.message); return ok({ enviado:false, link, motivo:'falhou' }); }
       await grava('convite_enviado', { id:c.id }); return ok({ enviado:true, email:c.email });
+    },
+    /* a mensagem que a sociedade leu e aprovou vai ao cliente. O banco confere, aqui sai, e o banco guarda o que aconteceu */
+    async enviar_mensagem() {
+      if (!cf) throw Object.assign(new Aviso('O envio pelo Panorama ainda não está ligado.'), { status:'sem_envio' });
+      const m = await pede('mensagem_enviar', { id:p.id }); let falha = null;
+      try { if (!await mandar(m.para, { address:m.de, name:m.nome }, aoCliente(m))) falha = 'O e-mail do cliente não aceitou a mensagem. Confira o endereço.'; }
+      catch (e) { console.error('mensagem', e.message); falha = e instanceof Aviso ? e.message : /^cloudflare 4/.test(e.message) ? `O Cloudflare recusou o envio. Confira o endereço de quem recebe e se ${m.de.split('@')[1]} está em Email Sending.` : 'O Cloudflare não respondeu, e a mensagem pode ter saído. Confira com o cliente antes de mandar de novo.'; }
+      const fim = () => grava('mensagem_saiu', { id:m.id, de:m.de, saiu:!falha, falha }); await fim().catch(fim).catch(e => console.error('mensagem sem registro', m.id, e.message)); if (falha) throw new Aviso(falha); return ok({ de:m.de, para:m.para });
     },
     /* quem tem o link cria a conta. O link chegou no e-mail: ele já está provado */
     async criar_conta() {

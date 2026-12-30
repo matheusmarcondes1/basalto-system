@@ -1,12 +1,13 @@
-// Cadastro por e-mail: manda o convite, cria a conta de quem tem o link, pede ao
-// Cloudflare o redirecionamento e troca o e-mail de entrar.
+// O que sai por e-mail e o cadastro: manda o convite, cria a conta de quem tem o
+// link, pede ao Cloudflare o redirecionamento, troca o e-mail de entrar e entrega
+// ao cliente a mensagem que uma pessoa aprovou.
 // Publicar com a conferência de JWT DESLIGADA: quem cria a conta ainda não tem
 // sessão. Toda outra ação começa por uma chamada ao banco com a sessão da pessoa.
 // Segredo: PANORAMA_CLOUDFLARE_TOKEN. As chaves do Supabase já vêm no ambiente.
 import { atender } from "./acesso.js";
 
 const env = (n: string) => Deno.env.get(n) ?? "", BASE = env("SUPABASE_URL"), SERVICO = env("SUPABASE_SERVICE_ROLE_KEY"), TOKEN = env("PANORAMA_CLOUDFLARE_TOKEN");
-const SISTEMA = env("PANORAMA_ENDERECO") || "https://panorama.basaltolabs.com/", REMETENTE = env("PANORAMA_REMETENTE") || "convite@basaltolabs.com";
+const SISTEMA = env("PANORAMA_ENDERECO") || "https://panorama.basaltolabs.com/", REMETENTE = env("PANORAMA_REMETENTE") || "panorama@basaltolabs.com";
 const json = async (r: Response) => { const t = await r.text(); try { return t ? JSON.parse(t) : null; } catch { return null; } };
 const rpc = async (nome: string, corpo: unknown, sessao: string, chave: string) => { const r = await fetch(`${BASE}/rest/v1/rpc/${nome}`, { method: "POST", headers: { authorization: sessao, apikey: chave, "content-type": "application/json" }, body: JSON.stringify(corpo) }); if (r.status === 401) return { status: "sem_sessao", mensagem: "A sua sessão terminou. Entre de novo." }; if (!r.ok) throw new Error(`${nome} ${r.status}`); return await json(r); };
 

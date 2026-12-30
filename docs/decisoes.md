@@ -13,6 +13,7 @@ O que foi decidido na construção da versão 0.1, por quê, e o que ainda preci
 | Aparência | Vitalis clara e Basalto escura por padrão. Cada pessoa pode mudar, e a escolha vale por ambiente |
 | Componentes | Os da NeuroDynamics, sem redesenho. De cada marca entram logo, ícone, cores e estampa |
 | Endereço | Um subdomínio de basaltolabs.com para os dois ambientes |
+| Remetentes | O que é interno sai de `panorama@basaltolabs.com`. O que vai ao cliente sai de `clientes@vitalisarquitetura.com` ou de `cliente@basaltolabs.com`, conforme a empresa |
 
 ## Decidido na construção
 
@@ -36,6 +37,8 @@ O que foi decidido na construção da versão 0.1, por quê, e o que ainda preci
 | Dados que já existem | Entram por carga: o assistente envia, o banco ensaia, uma pessoa confirma | O assistente erra; ninguém deve descobrir isso com o dado já gravado |
 | Assistente | Cada pessoa conecta o seu, com prazo de até 90 dias e o papel dela. Uma porta só, que recusa ato de pessoa | Dá para tirar o acesso de um assistente sem mexer na conta |
 | Proposta antiga | Entra com o número e a data que já tinha, marcada como histórica | O que o cliente recebeu não muda |
+| E-mail ao cliente | O Panorama entrega depois que a sociedade lê e aprova. Se não sair, volta com o motivo e dá para mandar pelo e-mail da pessoa | O remetente é o da empresa, e o histórico fica no sistema |
+| E-mail a órgão | Continua saindo do e-mail de quem aprovou | Só a mensagem ao cliente tem endereço próprio |
 | Demonstração | As mesmas migrações rodando num Postgres no navegador | O que se vê é a regra de verdade, sem dado real |
 
 ## Processos da Basalto

@@ -92,6 +92,8 @@ const tag = (t, tom) => `<span class="n-tag${tom ? ' tom-' + tom : ''}">${esc(t)
 const attrFaz = (faz, x) => ` data-faz="${esc(faz)}"${x === undefined ? '' : ` data-x="${esc(JSON.stringify(x))}"`}`;
 const bt = (texto, faz, x, classe = 'ghost', icone) => `<button type="button" class="btn ${classe}"${attrFaz(faz, x)}>${icone ? ic(icone) : ''}${esc(texto)}</button>`;
 const btIc = (icone, rotulo, faz, x) => `<button type="button" class="n-bic"${attrFaz(faz, x)} aria-label="${esc(rotulo)}" data-dica="${esc(rotulo)}">${ic(icone)}</button>`;
+/* daqui para cima, a lista e o detalhe cabem lado a lado */
+const LARGA = matchMedia('(min-width:1081px)');
 const lk = (texto, href, classe = 'ghost', icone) => `<a class="btn ${classe}" href="${esc(href)}">${icone ? ic(icone) : ''}${esc(texto)}</a>`;
 /* um item de lista que se clica sem mudar de endereço */
 const itemFaz = (faz, x, o) => UI.item({ ...o, onclick:'§' }).replace(/ onclick="§"/, attrFaz(faz, x));

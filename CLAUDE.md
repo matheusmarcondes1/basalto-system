@@ -23,7 +23,7 @@ Sistema de gestão da Vitalis e da Basalto Labs. Comece pelo `README.md`. A espe
 - A pessoa jurídica é a Vitalis (`empresas.emite_por`): nota, folha, conta e certificado usam `basalto.emissora()`; `empresa` diz de qual marca é o trabalho.
 - Diferença entre as empresas é dado (`dominios`, `tipologias`, `parametros`) sempre que possível. No código, use `vitalis()`.
 - Dinheiro em `numeric`, com teste de arredondamento e parcelas somando o total.
-- `db/0001` a `0019` já estão aplicadas no banco de homologação. Mudança nova é arquivo novo.
+- `db/0001` a `0020` já estão aplicadas no banco de homologação. Mudança nova é arquivo novo.
 - Os arquivos do app dividem o mesmo escopo global: nome de nível de fora não se repete (`npm run regras` confere).
 - `supabase/functions/basalto-mcp`: a porta do assistente. Ferramenta nova usa uma ação com `api_acoes.assistente`, nunca ato humano, e não leva regra de negócio.
 - `supabase/functions/basalto-nfse`: assina e envia a nota. O certificado fica nos segredos do projeto, nunca em arquivo ou tabela.
