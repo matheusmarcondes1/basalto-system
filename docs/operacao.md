@@ -26,7 +26,31 @@ select basalto.convite_criar('Nome da pessoa',
   '[{"empresa":"vitalis","papel":"socia"},{"empresa":"basalto","papel":"socia"}]', 'Primeiro acesso');
 ```
 
-Daí em diante, os convites saem de **Administração › Convidar**. Criar conta é aberto, mas conta sem convite não vê nada.
+Daí em diante, os convites saem de **Administração › Convidar**, por e-mail. Criar conta é aberto, mas conta sem convite não vê nada.
+
+## Cadastro por e-mail
+
+1. A sociedade convida com nome, e-mail, papel e empresas. A pessoa recebe um link que vale 7 dias e uma vez.
+2. O link abre a página de criar a conta, com o e-mail do convite já preenchido. Só esse e-mail aceita o convite.
+3. A pessoa preenche os dados dela. CPF, endereço, Pix e contato de emergência aparecem para ela, para a sociedade e para o financeiro, e não saem para assistente.
+4. Ela confirma o e-mail pessoal na mensagem do Cloudflare e escolhe o endereço da casa. O Panorama cria o redirecionamento, e o endereço passa a ser o e-mail de entrar. A senha é a mesma.
+5. Quem cuida da equipe completa a ficha (vínculo, cargo e valor) em **Equipe**, sem digitar de novo os dados pessoais.
+
+Em **Administração › Acessos** ficam os convites em aberto (mandar de novo, cancelar) e os endereços da casa. Ao encerrar o acesso de alguém, desligue também o endereço: a tela avisa quando ele ainda recebe.
+
+Cada domínio diz quem cria o endereço. `basaltolabs.com` passa pelo Cloudflare, então o Panorama cria sozinho. `vitalisarquitetura.com` está no Google: o pedido vira uma atividade, uma pessoa cria a caixa no Google e marca **Já criei**. Não ligue o redirecionamento do Cloudflare num domínio que tem caixa em outro provedor: ele troca os registros MX e as caixas param de receber.
+
+### Ligar o envio e o redirecionamento
+
+A função `basalto-acesso` (`supabase/functions/basalto-acesso`) é publicada com `verify_jwt` desligado, porque quem cria a conta ainda não tem sessão. Ela confere a sessão ou o código do convite em cada pedido.
+
+1. No Cloudflare, crie um token em **Manage Account › Account API Tokens** com: Conta › Email Routing Addresses › Edit; Conta › Email Sending › Edit; Zona › Email Routing Rules › Edit; Zona › Zone › Read. Limite a zona a `basaltolabs.com`.
+2. No Supabase, em **Edge Functions › Secrets**, guarde como `PANORAMA_CLOUDFLARE_TOKEN`. O token não passa por conversa, arquivo nem commit.
+3. O domínio de envio precisa estar em **Email Service › Email Sending**. O remetente é `convite@basaltolabs.com` (`PANORAMA_REMETENTE` muda).
+
+Sem o token, o convite continua funcionando: a tela mostra o link para copiar. Só o endereço `@basaltolabs.com` espera.
+
+Para "Esqueci a senha" chegar bem, use o mesmo envio no Supabase, em **Authentication › SMTP**: servidor `smtp.mx.cloudflare.net`, porta 465, usuário `api_token`, senha com um token que só tenha Email Sending › Edit.
 
 ## Publicar
 
@@ -99,7 +123,7 @@ Para ler sozinho, um dia: um agregador do Open Finance entrega as linhas em `ext
 
 - [ ] Projeto Supabase próprio, com cópia de segurança diária e um teste de restauração
 - [ ] Verificação de e-mail e proteção contra senha vazada ligadas no Auth
-- [ ] Envio de e-mail próprio no Auth (o padrão do Supabase tem limite baixo)
+- [ ] Envio de e-mail próprio no Auth (o padrão do Supabase tem limite baixo; veja Cadastro por e-mail)
 - [ ] Repositório privado
 - [ ] Salário, CPF e certificado da empresa só no banco de produção
 - [ ] Itens de "A confirmar" em [`decisoes.md`](decisoes.md) respondidos

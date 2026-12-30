@@ -15,7 +15,7 @@ for (const f of [...levar, ...readdirSync(pg).filter(f => /^(pglite|initdb)\.(wa
 const sql = [p('testes/preludio.sql'), ...readdirSync(p('db')).filter(f => /^\d{4}_.*\.sql$/.test(f)).sort().map(f => p('db', f)), p('db/sementes/demo.sql')].map(f => readFileSync(f, 'utf8'));
 mkdirSync(path.join(alvo, 'demo')); writeFileSync(path.join(alvo, 'demo/banco.js'), 'window.BANCO_DEMO=' + JSON.stringify(sql).replace(/<\//g, '<\\/') + ';');
 writeFileSync(path.join(alvo, 'demo/arquivos.js'), `window.ARQUIVOS_DEMO="${gzipSync(readFileSync(path.join(pg, 'pglite.data')), { level:9 }).toString('base64')}";`); rmSync(path.join(alvo, 'pglite/pglite.data'));
-cpSync(p('demo/motor-demo.js'), path.join(alvo, 'demo/motor-demo.js'));
+cpSync(p('demo/motor-demo.js'), path.join(alvo, 'demo/motor-demo.js')); cpSync(p('supabase/functions/basalto-acesso/acesso.js'), path.join(alvo, 'demo/acesso.js'));
 let h = readFileSync(path.join(alvo, 'index.html'), 'utf8');
 h = h.replace(/<script src="vendor\/supabase[^>]*><\/script>\n?/, '').replace('<script src="nucleo/api.js">', '<script src="demo/motor-demo.js"></script>\n<script src="nucleo/api.js">')
   .replace(/<title>[^<]*<\/title>/, '<title>Sistema Basalto e Vitalis</title>\n<meta name="claude:search" content="Demonstração do sistema de gestão da Vitalis (arquitetura e engenharia em saúde) e da Basalto Labs (software), com um seletor de ambiente na logo. Traz funil comercial, propostas, projetos, processos em órgãos, entregas de software, chamados, financeiro, caixa e agenda. Todos os dados são inventados.">');

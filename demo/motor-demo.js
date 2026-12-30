@@ -15,19 +15,33 @@ window.MOTOR_DEMO = async () => {
   await passo(20); const db = await PGlite.create({ fsBundle:await arquivosDoBanco() }); await passo(45);
   for (let i = 0; i < sql.length; i++) { await db.exec(sql[i]); await passo(45 + Math.round(50 * (i + 1) / sql.length)); }
   /* cada chamada é uma transação com o papel e o token da pessoa, como no Supabase */
-  let eu = 1; const uid = n => '00000000-0000-4000-8000-00000000000' + n;
+  let eu = 1; const uid = n => typeof n === 'string' ? n : '00000000-0000-4000-8000-00000000000' + n;
   const como = (papel, claims, consulta, args) => db.transaction(async tx => { if (claims) await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(claims)]); await tx.exec('set local role ' + papel); return (await tx.query(consulta, args)).rows[0].r; });
   const publico = (acao, codigo, dados) => como('anon', null, 'select public.basalto_publico($1,$2,$3::jsonb) r', [acao, codigo, JSON.stringify(dados)]);
   /* a página do cliente é outra aba, sem banco próprio: pergunta a esta */
   addEventListener('message', async ({ source, data:m }) => { if (m?.porta === 'basalto-demo' && [...document.querySelectorAll('.demo-porta iframe')].some(f => f.contentWindow === source)) source.postMessage({ id:m.id, r:await publico(m.acao, m.codigo, m.dados) }, '*'); });
   try { const c = new BroadcastChannel('basalto-demo'); c.onmessage = async ({ data:m }) => { if (m.pede) c.postMessage({ id:m.id, r:await publico(m.acao, m.codigo, m.dados) }); }; } catch (e) { /* sem canal: o link só abre aqui */ }
+  const chamar = (acao, empresa, dados) => como('authenticated', { sub:uid(eu), role:'authenticated' }, 'select public.basalto_api($1,$2,$3::jsonb) r', [acao, empresa, JSON.stringify(dados)]);
+  /* o cadastro por e-mail roda o código de verdade, com contas e Cloudflare de mentira: a confirmação chega sozinha em alguns segundos */
+  const nuvem = { enderecos:[], regras:[], n:0 }, cadastro = async corpo => {
+    const { atender } = await import(new URL('demo/acesso.js', document.baseURI).href); let link = null;
+    const auth = async (met, cam, c) => { if (met === 'PUT') return db.query('update auth.users set email = $1 where id = $2', [c.email, cam.split('/').pop()]); const id = crypto.randomUUID(); await db.query('insert into auth.users (id, email) values ($1,$2)', [id, c.email]); PESSOAS.push({ id, nome:c.email, papel:'Entrou agora, por convite' }); };
+    const cf = async (met, cam, c) => {
+      const id = cam.split(/[/?]/).pop(); if (cam.startsWith('/zones?')) return [{ id:'z', account:{ id:'c' } }]; if (cam.endsWith('/sending/send')) { link = c.text.match(/http\S+/)[0]; return {}; }
+      if (cam.includes('/addresses')) { if (met === 'POST') { const d = { id:'d' + ++nuvem.n, email:c.email, em:Date.now() }; Object.defineProperty(d, 'verified', { get() { return Date.now() - this.em > 6000; } }); nuvem.enderecos.push(d); return d; } if (met === 'DELETE') { nuvem.enderecos = nuvem.enderecos.filter(d => d.id !== id); return {}; } return cam.includes('?') ? nuvem.enderecos.filter(d => d.verified === cam.includes('verified=true')) : nuvem.enderecos.find(d => d.id === id); }
+      if (met === 'GET') return nuvem.regras; if (met === 'POST') { const r = { id:'r' + ++nuvem.n, ...c }; nuvem.regras.push(r); return r; } nuvem.regras = nuvem.regras.filter(r => r.id !== id); return {};
+    };
+    const r = await atender(corpo, { banco:chamar, servico:(a, d) => como('service_role', null, 'select public.basalto_servico($1,$2::jsonb) r', [a, JSON.stringify(d)]), auth, cf, sistema:CONFIG.sistema, remetente:'convite@exemplo.invalid' });
+    return link ? { status:'ok', enviado:false, link, motivo:'demo' } : r;
+  };
+  window.verComoConvidada = async link => { eu = null; Object.assign(S, { sessao:null, emp:null, eu:null, depois:false }); await carregar('cadastro'); await telaConvidada(link.split('=').pop()); };
   return {
-    pessoas:PESSOAS, atual:() => eu, trocar:id => { eu = id; },
-    chamar:(acao, empresa, dados) => como('authenticated', { sub:uid(eu), role:'authenticated' }, 'select public.basalto_api($1,$2,$3::jsonb) r', [acao, empresa, JSON.stringify(dados)]),
+    pessoas:PESSOAS, atual:() => eu, trocar:id => { eu = id; S.depois = false; }, chamar,
     publico,
     /* a demonstração não fala com o emissor nacional */
-    funcao:async (nome, { acao }) => acao === 'situacao' ? { status:'ok', certificado:false } : { status:'recusado', mensagem:'Na demonstração a nota não sai daqui. No sistema de verdade, ela vai ao emissor nacional.' },
-    sessao:async () => ({}), sair:async () => {}
+    funcao:async (nome, corpo) => nome === 'basalto-acesso' ? cadastro(corpo) : corpo.acao === 'situacao' ? { status:'ok', certificado:false } : { status:'recusado', mensagem:'Na demonstração a nota não sai daqui. No sistema de verdade, ela vai ao emissor nacional.' },
+    sessao:async () => eu ? { user:{ email:(await db.query('select email from auth.users where id = $1', [uid(eu)])).rows[0]?.email } } : null, sair:async () => {},
+    entrar:async email => { eu = (await db.query('select id from auth.users where lower(email) = lower($1)', [email])).rows[0]?.id; return eu ? { data:{ session:{} } } : { error:{ message:'Invalid login credentials' } }; }
   };
 };
 /* a página do cliente abre por cima, num quadro: a página publicada não abre outra aba */

@@ -37,7 +37,7 @@ const peDaCasa = (e = S.emp) => { const x = e.dados || {}; return [e.razao_socia
 /* ---------- a proposta, na ordem que o cliente já conhece ---------- */
 async function pdfProposta(p) {
   const q = p.proposta, c = q.conteudo, e = S.emp, x = e.dados || {}, rev = q.revisao ? ` rev. ${String(q.revisao).padStart(2, '0')}` : '', D = await novoDoc(e.chave, { titulo:`Proposta ${q.numero}${rev}`, codigo:`Proposta ${q.numero}${rev}` }), casa = MARCAS[e.chave].nome;
-  D.titulo(p.oportunidade.titulo, `Proposta para ${p.cliente.nome}, ${fmtD(new Date().toISOString().slice(0, 10))}`);
+  D.titulo(p.oportunidade.titulo, `Proposta para ${p.cliente.nome}, ${fmtD(hojeISO())}`);
   D.pares([['Contratante', [p.cliente.razao_social, fmtDoc(p.cliente.documento)].filter(Boolean).join(', ')], ['Aos cuidados de', p.contato ? [p.contato.nome, p.contato.funcao].filter(Boolean).join(', ') : ''], ['Contratada', [e.razao_social || e.nome, e.documento && fmtDoc(e.documento), e.emite_por && `que atua como ${casa}`].filter(Boolean).join(', ')], [e.chave === 'vitalis' ? 'Empreendimento' : 'Unidade', p.estabelecimento ? [p.estabelecimento.nome, p.estabelecimento.endereco, p.estabelecimento.municipio && `${p.estabelecimento.municipio}/${p.estabelecimento.uf}`, p.estabelecimento.area_m2 && `${p.estabelecimento.area_m2} m²`].filter(Boolean).join(', ') : ''], ['Órgão', p.orgao || ''], [e.chave === 'vitalis' ? 'Responsável técnica' : 'Responsável', x.responsavel || '']]);
   let n = 1; const S1 = t => D.secao(`${n++}. ${t}`), sim = l => (l || []).length;
   S1('Objeto da proposta'); D.texto(c.objeto || p.oportunidade.titulo);
