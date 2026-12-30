@@ -1,0 +1,40 @@
+/* Basalto Labs: cores, tipografia e componentes básicos.
+   Nada aqui altera o site inteiro: só vale onde você usar as classes .bl-* */
+
+@font-face {
+  font-family: "Archivo";
+  src: url("../fontes/archivo-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --bl-preto: #0D0D0D;
+  --bl-carvao: #262626;
+  --bl-cinza: #8C8C8A;
+  --bl-branco: #F5F5F3;
+  --bl-lava: #F2411B;
+  --bl-fonte: "Archivo", Arial, sans-serif;
+}
+
+/* Superfícies */
+.bl-escuro { background: var(--bl-preto); color: var(--bl-branco); font-family: var(--bl-fonte); }
+.bl-claro { background: var(--bl-branco); color: var(--bl-preto); font-family: var(--bl-fonte); }
+.bl-eclipse { background: var(--bl-preto) url("../elementos/eclipse-fundo.svg") center / cover no-repeat; color: var(--bl-branco); }
+.bl-linhas { background: var(--bl-preto) url("../elementos/linhas-modulo.svg") 0 0 / 40px 40px; color: var(--bl-branco); }
+
+/* Texto */
+.bl-titulo { margin: 0; font-family: var(--bl-fonte); font-weight: 600; font-size: clamp(2.25rem, 6vw, 4.5rem); line-height: 1.02; letter-spacing: -0.03em; text-wrap: balance; }
+.bl-texto { margin: 0; font-family: var(--bl-fonte); font-weight: 400; font-size: 1.125rem; line-height: 1.55; max-width: 62ch; }
+.bl-link { color: inherit; text-decoration: underline; text-decoration-color: var(--bl-lava); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.bl-link:hover { text-decoration-thickness: 4px; }
+
+/* Botões: texto preto sobre a Lava, porque branco não tem contraste suficiente */
+.bl-botao { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; box-sizing: border-box; border: 2px solid var(--bl-lava); background: var(--bl-lava); color: var(--bl-preto); font: 600 1rem/1.2 var(--bl-fonte); text-decoration: none; cursor: pointer; }
+.bl-botao:hover { background: var(--bl-branco); border-color: var(--bl-branco); }
+.bl-claro .bl-botao:hover { background: var(--bl-preto); border-color: var(--bl-preto); color: var(--bl-branco); }
+.bl-botao--contorno, .bl-claro .bl-botao--contorno { background: transparent; border-color: currentColor; color: inherit; }
+.bl-botao--contorno:hover { background: var(--bl-branco); border-color: var(--bl-branco); color: var(--bl-preto); }
+.bl-botao:focus-visible, .bl-link:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.bl-escuro .bl-botao:focus-visible { outline-color: var(--bl-branco); }

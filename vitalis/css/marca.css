@@ -1,0 +1,47 @@
+/* Vitalis: cores, tipografia e componentes básicos.
+   Nada aqui altera o site inteiro: só vale onde você usar as classes .vt-* */
+
+@font-face {
+  font-family: "Archivo";
+  src: url("../fontes/archivo-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --vt-noite: #0E1A3A;
+  --vt-cobalto: #1B3FA8;
+  --vt-anil: #5C82E0;
+  --vt-ceu: #A8C6F2;
+  --vt-rejunte: #C9CED6;
+  --vt-esmalte: #F6F8FB;
+  --vt-fonte: "Archivo", Arial, sans-serif;
+}
+
+/* Superfícies */
+.vt-claro { background: var(--vt-esmalte); color: var(--vt-noite); font-family: var(--vt-fonte); }
+.vt-cobalto { background: var(--vt-cobalto); color: var(--vt-esmalte); font-family: var(--vt-fonte); }
+.vt-escuro { background: var(--vt-noite); color: var(--vt-esmalte); font-family: var(--vt-fonte); }
+
+/* Estampa de cobogó: mude --vt-bloco para aumentar ou diminuir os blocos.
+   Não coloque texto direto sobre ela. */
+.vt-estampa { --vt-bloco: 72px; background: url("../elementos/estampa-cobogo-cobalto.svg") 0 0 / calc(var(--vt-bloco) * 2) auto; }
+.vt-estampa--noite { background-image: url("../elementos/estampa-cobogo-noite.svg"); }
+.vt-estampa--clara { background-image: url("../elementos/estampa-cobogo-clara.svg"); }
+
+/* Texto */
+.vt-titulo { margin: 0; font-family: var(--vt-fonte); font-weight: 600; font-size: clamp(2.25rem, 6vw, 4.5rem); line-height: 1.02; letter-spacing: -0.03em; text-wrap: balance; }
+.vt-texto { margin: 0; font-family: var(--vt-fonte); font-weight: 400; font-size: 1.125rem; line-height: 1.55; max-width: 62ch; }
+.vt-link { color: inherit; text-decoration: underline; text-decoration-color: var(--vt-anil); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.vt-link:hover { text-decoration-thickness: 4px; }
+
+/* Botões */
+.vt-botao { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; box-sizing: border-box; border: 2px solid var(--vt-cobalto); background: var(--vt-cobalto); color: var(--vt-esmalte); font: 600 1rem/1.2 var(--vt-fonte); text-decoration: none; cursor: pointer; }
+.vt-botao:hover { background: var(--vt-noite); border-color: var(--vt-noite); }
+.vt-cobalto .vt-botao, .vt-escuro .vt-botao { background: var(--vt-esmalte); border-color: var(--vt-esmalte); color: var(--vt-noite); }
+.vt-cobalto .vt-botao:hover, .vt-escuro .vt-botao:hover { background: var(--vt-ceu); border-color: var(--vt-ceu); }
+.vt-claro .vt-botao--contorno, .vt-cobalto .vt-botao--contorno, .vt-escuro .vt-botao--contorno { background: transparent; border-color: currentColor; color: inherit; }
+.vt-claro .vt-botao--contorno:hover { background: var(--vt-noite); border-color: var(--vt-noite); color: var(--vt-esmalte); }
+.vt-cobalto .vt-botao--contorno:hover, .vt-escuro .vt-botao--contorno:hover { background: var(--vt-esmalte); border-color: var(--vt-esmalte); color: var(--vt-noite); }
+.vt-botao:focus-visible, .vt-link:focus-visible { outline: 3px solid var(--vt-anil); outline-offset: 3px; }
