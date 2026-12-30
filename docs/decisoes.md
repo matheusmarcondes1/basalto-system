@@ -28,7 +28,7 @@ O que foi decidido na construção da versão 0.1, por quê, e o que ainda preci
 | Extrato do banco | A pessoa baixa o OFX no banco e traz para o sistema, que guarda as linhas, reconhece as repetidas e liga cada uma a um lançamento | Não achamos API pública da conta PJ do Nubank (29/12/2026); o arquivo funciona hoje, sem contrato e sem senha |
 | Leitura automática do banco | Fica para depois, por agregador do Open Finance, entrando pela mesma porta (`extrato_receber`) | Tem custo mensal e pede autorização de todos os sócios no app do banco |
 | Fatura do cartão | Conta à parte; o pagamento da fatura fica de fora da soma | Senão a despesa conta duas vezes |
-| Salário e CPF | Só sócia e financeiro veem; a contadora vê a folha fechada; o assistente não vê | Menor acesso possível |
+| Salário e CPF | Só a sociedade e o financeiro veem; a contadora vê a folha fechada; o assistente não vê | Menor acesso possível |
 | Folha | Calculada só para vínculo com desconto (CLT e pró-labore); estágio e PJ entram como valor a pagar | "Quando aplicável" |
 | 13º, férias e rescisão | O sistema registra os valores da contabilidade, não calcula | A regra depende do caso |
 | Nota fiscal | O sistema monta a declaração no leiaute nacional; emite pelo portal ou direto, com certificado | Funciona sem certificado, e melhora com ele |

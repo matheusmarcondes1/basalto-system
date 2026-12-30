@@ -46,7 +46,7 @@ async function acesso(acao, dados = {}) {
 }
 /* a sessão leva as listas que os formulários usam (órgãos, pessoas, dados da empresa, papéis).
    Quem grava uma delas renova a sessão na hora; quem volta à aba depois de um tempo, também. */
-const NA_SESSAO = ['orgao_salvar', 'empresa_salvar', 'fiscal_salvar', 'acesso_mudar', 'parceiro_salvar'];
+const NA_SESSAO = ['orgao_salvar', 'empresa_salvar', 'fiscal_salvar', 'acesso_mudar', 'parceiro_salvar', 'pessoa_salvar', 'colaborador_salvar'];
 let lidaEm = Date.now();
 async function renovarSessao() {
   let r; try { r = await API.motor.chamar('sessao', null, {}); } catch (e) { return; }

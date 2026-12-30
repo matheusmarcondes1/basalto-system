@@ -127,3 +127,11 @@ Para ler sozinho, um dia: um agregador do Open Finance entrega as linhas em `ext
 - [ ] Repositório privado
 - [ ] Salário, CPF e certificado da empresa só no banco de produção
 - [ ] Itens de "A confirmar" em [`decisoes.md`](decisoes.md) respondidos
+
+## Cargo e papel
+
+Os dois mudam em **Equipe**, no nome da pessoa, botão **Mudar**.
+
+- **Cargo** é o que a pessoa é, escrito por extenso: sócio administrador, arquiteta, estagiário. Aparece na conta dela e na lista. Não muda o que ela pode fazer.
+- **Papel** é o que ela pode fazer em cada empresa: sociedade, administração técnica, operação ou financeiro. Só a sociedade da empresa muda, e ninguém tira de si o papel de sociedade.
+- Quem entra no sistema aparece na lista mesmo sem a ficha da contratação. **Criar a ficha** leva o nome, o cargo e o acesso.

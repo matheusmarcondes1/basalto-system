@@ -7,7 +7,7 @@
 CONFIG.ambiente = 'demonstração'; const PORTA_LOCAL = new URL('cliente/index.html', document.baseURI).href; CONFIG.cliente = { basalto:PORTA_LOCAL, vitalis:PORTA_LOCAL };
 window.MOTOR_DEMO = async () => {
   const PESSOAS = [
-    { id:1, nome:'Marina Duarte', papel:'Sócia, vê os dois ambientes' }, { id:2, nome:'Lia Campos', papel:'Operação na Vitalis, sem financeiro' },
+    { id:1, nome:'Marina Duarte', papel:'Sociedade, vê os dois ambientes' }, { id:2, nome:'Lia Campos', papel:'Operação na Vitalis, sem financeiro' },
     { id:3, nome:'Davi Moura', papel:'Desenvolvimento na Basalto' }, { id:4, nome:'Paulo Reis', papel:'Parceiro externo da Vitalis' }, { id:5, nome:'Sônia Lima', papel:'Contadora, só o financeiro' }];
   document.querySelector('#fora').innerHTML = `<div class="demo-carga"><img src="marca/basalto/logo-horizontal-fundo-claro.svg" class="logo-c" alt="Basalto Labs"><img src="marca/basalto/logo-horizontal-fundo-escuro.svg" class="logo-e" alt=""><p role="status">Montando a demonstração com dados inventados. Leva alguns segundos.</p><div class="n-prog"><i style="--p:4%"></i></div></div>`;
   const passo = p => { const i = document.querySelector('.demo-carga i'); if (i) i.style.setProperty('--p', p + '%'); return new Promise(r => setTimeout(r)); };

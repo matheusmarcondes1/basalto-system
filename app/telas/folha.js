@@ -1,7 +1,7 @@
 /* ============================================================
    FOLHA DE PAGAMENTO
    Um mês, uma empresa, uma folha. O sistema calcula pelas tabelas oficiais
-   cadastradas, a pessoa confere, a sócia fecha, e as contas a pagar nascem
+   cadastradas, a pessoa confere, a sociedade fecha, e as contas a pagar nascem
    uma vez só. Não transmite nada ao governo e não paga ninguém.
    ============================================================ */
 const TIPO_FOLHA = { mensal:'Mensal', decimo:'13º salário', ferias:'Férias', rescisao:'Rescisão' };

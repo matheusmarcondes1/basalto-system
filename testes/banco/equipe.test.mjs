@@ -20,7 +20,7 @@ test('salário sai até o quinto dia útil, e guia nunca vence em dia sem banco'
   for (const [mes, dia] of [['2026-09-01', '2026-10-06'], ['2026-10-01', '2026-11-06']]) assert.equal(await conta(`basalto.quinto_dia_util($1)::text`, [mes]), dia);
   assert.equal(await conta(`basalto.util_ate('2026-12-20')::text`), '2026-12-18');
 });
-test('salário e CPF só para sócia e financeiro; a equipe vê nome e cargo', async () => {
+test('salário e CPF só para a sociedade e o financeiro; a equipe vê nome e cargo', async () => {
   const id = await pessoa({ empresa:'basalto', atua_em:['basalto'], nome:'Ana Teste', documento:'529.982.247-25', vinculo:'estagio', remuneracao:1500 }), a = (await ok(1, 'vitalis', 'equipe')).pessoas.find(p => p.id === id); assert.equal(+a.remuneracao, 1500);
   assert.equal(a.empresa, 'vitalis', 'quem contrata é a pessoa jurídica'); assert.deepEqual(a.atua_em, ['basalto'], 'onde atua é outra coisa');
   const b = (await ok(2, 'vitalis', 'equipe')).pessoas.find(p => p.id === id); assert.equal(b.nome, 'Ana Teste'); for (const k of ['remuneracao', 'vinculo', 'admissao', 'ferias', 'documento']) assert.ok(!(k in b), k);
@@ -55,7 +55,7 @@ test('mês sem tabela oficial é recusado; com a tabela cadastrada, passa', asyn
 test('13º, férias e rescisão só com os valores da contabilidade', async () => {
   const { id } = await abrir('vitalis', '2026-12', { tipo:'decimo' }), c = await um(`select id from basalto.colaboradores where nome = 'Um CLT'`); await nao(1, 'vitalis', 'folha_item_salvar', { folha_id:id, colaborador_id:c.id, base:3000 }); const r = await ok(1, 'vitalis', 'folha_item_salvar', { folha_id:id, colaborador_id:c.id, bruto:3000, inss:248.60, irrf:0, outros:1500 }); assert.equal(+r.liquido, 1251.40);
 });
-test('cada pessoa pede a própria ausência; a sócia responde', async () => {
+test('cada pessoa pede a própria ausência; a sociedade responde', async () => {
   await ok(1, 'vitalis', 'colaborador_salvar', { nome:'Lia Teste', cargo:'Arquitetura', vinculo:'clt', admissao:'2025-02-01', atua_em:['vitalis'], registro:2 }); const a = await ok(2, 'vitalis', 'ausencia_salvar', { tipo:'ferias', inicio:'2027-03-01', fim:'2027-03-10' }); await nao(2, 'vitalis', 'ausencia_salvar', { tipo:'folga', inicio:'2027-03-05' });
   await nao(2, 'vitalis', 'ausencia_decidir', { id:a.id, situacao:'aprovada' }, null, 'sem_permissao'); assert.ok((await ok(1, 'vitalis', 'caixa')).itens.some(i => i.id === 'aus:' + a.id)); await ok(1, 'vitalis', 'ausencia_decidir', { id:a.id, situacao:'aprovada' }); await nao(2, 'vitalis', 'ausencia_salvar', { cancelar:a.id });
   assert.equal((await ok(3, 'basalto', 'equipe')).ausencias.find(x => x.id === a.id).tipo, undefined, 'o resto da equipe não vê o motivo'); const eu = (await ok(2, 'vitalis', 'equipe')).eu; assert.equal(eu.ferias.saldo, 20);
@@ -66,4 +66,18 @@ test('quem saiu e ainda tem acesso aparece na caixa', async () => {
 test('dado de colaborador não sai pelo assistente', async () => {
   const { pessoa:p } = await import('../banco.mjs'); const robo = p(db, '00000000-0000-4000-8000-000000000001', { client_id:'assistente' }); const c = await um('select id from basalto.colaboradores limit 1');
   assert.equal((await robo('colaborador', 'vitalis', { id:c.id })).status, 'recusado'); assert.equal((await robo('folha', 'vitalis')).status, 'recusado'); assert.ok(!('remuneracao' in (await robo('equipe', 'vitalis')).pessoas[0])); assert.equal((await robo('folha_mover', 'vitalis', {})).status, 'ato_humano');
+});
+test('cargo e papel mudam pela equipe: cada empresa pela sociedade dela, e ninguém se tranca para fora', async () => {
+  await db.exec('update basalto.colaboradores set registro = null');
+  const reg = async nome => (await um('select registro r from basalto.membros where nome = $1', [nome])).r, marina = await reg('Marina Duarte'), lia = await reg('Lia Campos'), lista = async (n = 1, e = 'vitalis') => (await ok(n, e, 'equipe')).sem_ficha, de = async (r, n, e) => (await lista(n, e)).find(p => p.registro === r);
+  const antes = await de(marina); assert.deepEqual(antes.papeis, { vitalis:['socia'], basalto:['socia'] }, 'quem entra no sistema aparece mesmo sem ficha'); assert.ok(!(await lista()).some(p => p.nome === 'Sônia Lima'), 'contabilidade não é da equipe'); assert.equal((await de(marina, 2)).papeis, undefined); assert.equal((await de(marina, 2)).email, undefined, 'o e-mail de entrar não aparece para colegas');
+  await ok(1, 'vitalis', 'pessoa_salvar', { registro:marina, nome:'Marina  Duarte', cargo:'Sócia administradora' }); const s = await ok(1, 'vitalis', 'sessao'); assert.equal(s.eu.funcao, 'Sócia administradora'); assert.equal(s.eu.nome, 'Marina Duarte'); assert.equal(s.empresas.find(e => e.chave === 'vitalis').dominios.papel.find(d => d.chave === 'socia').nome, 'Sociedade', 'o nome do papel não supõe gênero');
+  await ok(1, 'vitalis', 'pessoa_salvar', { registro:lia, nome:'Lia Campos', cargo:'Projetista', papeis:{ vitalis:['operacao', 'financeiro'], basalto:['operacao'] } }); assert.deepEqual((await de(lia)).papeis, { vitalis:['financeiro', 'operacao'], basalto:['operacao'] }); assert.equal((await ok(2, 'basalto', 'projetos')).status, 'ok');
+  await ok(1, 'vitalis', 'pessoa_salvar', { registro:lia, nome:'Lia Campos', cargo:'Projetista', papeis:{ vitalis:['operacao'], basalto:[] } }); await nao(2, 'basalto', 'projetos', {}, null, 'sem_permissao');
+  assert.deepEqual((await todos(`select empresa, acao from basalto.trilha where acao like 'acesso.%' and objeto_id = $1 order by id desc limit 2`, [String(lia)])).map(t => `${t.empresa} ${t.acao}`).sort(), ['basalto acesso.revogar', 'vitalis acesso.revogar'], 'a trilha fica na empresa certa');
+  await nao(1, 'vitalis', 'pessoa_salvar', { registro:lia, nome:'Lia Campos', papeis:{ vitalis:[] } }, /ao menos um papel/); await nao(1, 'vitalis', 'pessoa_salvar', { registro:marina, nome:'Marina Duarte', papeis:{ vitalis:['operacao'] } }, /Você não tira de si/); await nao(1, 'vitalis', 'pessoa_salvar', { registro:lia, nome:'Lia Campos', papeis:{ vitalis:['operacao', 'contador'] } }, /convite/);
+  await nao(2, 'vitalis', 'pessoa_salvar', { registro:marina, nome:'Outro' }, null, 'sem_permissao'); assert.equal((await m.u(1, { client_id:'x' })('pessoa_salvar', 'vitalis', { registro:lia, nome:'Z Z' })).status, 'ato_humano');
+  await ok(1, 'vitalis', 'pessoa_salvar', { registro:lia, nome:'Lia Campos', papeis:{ vitalis:['operacao', 'socia'] } }); await nao(2, 'vitalis', 'pessoa_salvar', { registro:lia, nome:'Lia Campos', papeis:{ basalto:['operacao'] } }, /sociedade dela/); await ok(1, 'vitalis', 'pessoa_salvar', { registro:lia, nome:'Lia Campos', papeis:{ vitalis:['operacao'] } });
+  const id = await pessoa({ nome:'Lia Campos', cargo:'Arquiteta', registro:lia }); assert.equal((await um('select funcao f from basalto.membros where registro = $1', [lia])).f, 'Arquiteta', 'a ficha e a conta dizem o mesmo cargo'); assert.equal(await de(lia), undefined);
+  await ok(1, 'vitalis', 'pessoa_salvar', { registro:lia, nome:'Lia Campos Teste', cargo:'Coordenação' }); const f = await ok(1, 'vitalis', 'colaborador', { id }); assert.equal(f.pessoa.cargo, 'Coordenação'); assert.equal(f.pessoa.nome, 'Lia Campos Teste'); assert.deepEqual(f.papeis, { vitalis:['operacao'] }); await nao(1, 'vitalis', 'pessoa_salvar', { registro:lia, nome:'Lia Campos', cargo:'' }, /cargo/);
 });
